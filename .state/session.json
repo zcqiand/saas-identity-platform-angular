@@ -1,33 +1,33 @@
 {
   "schema": 1,
-  "project": "_suite",
-  "current_task": "REQ-2026-029 saas-angular 全闭环：GA 批 50 ID 已上线落地（含 I08 退回修正）、I07 裁废弃、gate 全绿、865985e 已推送+gitlink 35db10c；lab-angular 全量移植未开始",
-  "last_session_at": "2026-10-26",
+  "project": "saas-identity-platform-angular",
+  "current_task": "REQ-2026-038 镜像批 angular 回放收官：T1-T5 全落地（f8169c3/9989439+3c465d5/b92c97e/0a144bd/f2420f5，前置 8f3e3a5 orval 刷新），全量 119/119 绿、gate L0-L5 exit 0、trace 119 tests/0 fns/0 inert、CHANGELOG/session 落档；gitlink 本地落不推待人裁",
+  "last_session_at": "2026-12-05",
   "done": [
-    "八页+壳层 14 文件 70 测试真链全绿（切片 1-9 九个 commit，ad299e0..2f15d82）",
-    "trace.json 重生成（70 tests/0 fns/0 inert，TRACE_MAP=1 正确姿势在案）",
-    "树状态推进：mirror 免批提案 ×64 规划→开发中 --apply+树写入+手动焚账，aac7c85",
-    "REQ-2026-029 T-1/T-2/T-3→完成、T-4→开发中",
-    "gate exit 0（66 条目引用完整，2 软告警 M01.F01.I01/M04.F04.I08 不阻断）",
-    "人工验收通过（人裁三问全批：GA 解锁/I07 废弃/死码追认），REQ §7 收官记录落档",
-    "GA mirror 提案 ×50 开发中→已上线 --apply+树写入+焚账；M01.F04.I07 废弃迁段（批准通道）",
-    "gate 实证两轮修正：REQ §7 裸 ID 悬空引用清除、M04.F04.I08 诚实退回开发中（angular 未接 /me/menus），终态 exit 0",
-    "commits: aac7c85(树推进+REQ) → 36d4172(GA 批+废弃) → 865985e(I08 修正)，全部已推送；gitlink 16babf8→35db10c"
+    "T1 f8169c3 添加成员搜索选人直建+两态徽章默认文案翻正（红证 2026-12-05 20:59，8F/6P）",
+    "T2 9989439 平台用户管理页 /admin/users + 侧边栏用户管理组（红证 21:18，3F）+ 3c465d5 tree_change mirror 免批两段 --apply（令牌 b44e70c877cf13e0/6b78b152a39ae8e4 均焚，--status 无待处理提案）",
+    "T3 b92c97e 顶栏 UserMenu+AppSwitcher 接线、页面独立登出退役（红证 21:26，7F）",
+    "T4 0a144bd 面包屑 PATH_SEGMENT_LABELS（红证 21:29，4F）",
+    "T5 f2420f5 批11/13/21/24 文案与收敛：status.ts 正典/crud-dialog password+disabled/tree-table.ts 公共工具/selection key?/五页文案镜像/批21 幻影字段剔除/role-menu-grant 批14/19/20/15 全重写 save() 唯一 toast（红证 21:35 grant spec 10/10 红 + util 编译红）",
+    "全量 19 文件 119/119 绿（真链直连 nextjs :5101）；TRACE_MAP=1 trace.json 重生成 119 tests/0 inert；gate exit 0（68 条目引用完整 0 死引用，软告警 106 条不阻断）",
+    "CHANGELOG [Unreleased] 落档 + 兄弟仓同步清单（vue 同款回放同批在跑）"
   ],
   "next": [
-    "lab-angular 全量移植（26F/24 页/35 测试文件）：own REQ 文档 → W0 基建复用 saas 先例 → 逐页 TDD；lab 仓入 L4_DB_INJECT_REPOS 须人裁",
+    "vue 仓同款回放（同批另 agent 在跑，勿重复开批）",
+    "人裁遗留三件：面包屑 admin 裸段 / 添加成员 data-fn M01.F04.I03 错锚 / role-menu-grant {clientId:\"\"} 空参形状（三仓同款，归位另批）",
+    "NG8102 app-switcher a.clientName ?? \"?\" 编译警告（non-fatal）清理候选",
     "M04.F04.I08 用户菜单渲染接线（angular 与 react 实差，Phase 1+ 可补）"
   ],
   "open_questions": [
-    "lab 批开工前：lab-angular 入 L4_DB_INJECT_REPOS 表（gate 注入 DATABASE_URL）须人裁"
+    "CT（contract-test 仓）是否需要为 angular/vue 回放补对账面——本批镜像面全在消费仓 UI，契约零改动"
   ],
   "dont": [
-    "别再并行批 Edit 写 CJK 表格行——串写实锤，单发短锚逐行+git diff 尾列对账",
-    "trace-test.mjs 必须 DATABASE_URL+TRACE_MAP=1 双 env，缺 TRACE_MAP 是静默不 emit",
+    "trace-test.mjs 必须 DATABASE_URL+TRACE_MAP=1 双 env，缺 TRACE_MAP 是静默不 emit、缺 DATABASE_URL 是 fail-fast 红头",
+    "SelectionStoreService 是 root 单例构造时一次 hydrate——测试里归位必须放在 configureTestingModule 之后 createComponent 之前（inject 早了报 NG0205/已实例化错）",
     "杀 vitest/ng 残留进程前先看命令行，别杀 live nextjs :5101",
-    "GA 翻转前先 grep 实证本仓接线（I08 教训：镜像 react 状态≠本仓事实，L5 会拦已上线无 UI 入口）"
+    "GA 翻转前先 grep 实证本仓接线（I08 教训）"
   ],
-  "last_gate_passed_at": "2026-10-26（go 双仓 L0-L5 全绿收口 + _suite 本体绿；上一次 --all 全量=2026-10-24，_suite+23 仓 PASS）",
+  "last_gate_passed_at": "2026-12-05（REQ-2026-038 angular 回放收官 L0-L5 全绿 exit 0）",
   "active_branch": "master",
   "ahead_of_origin": "0"
 }
