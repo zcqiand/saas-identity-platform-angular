@@ -12,8 +12,10 @@ import { SelectionStoreService } from "../../state/selection-store.service";
 import { TenantStoreService } from "../../state/tenant-store.service";
 import { firstValueFrom } from "rxjs";
 import { buildNavItems, type NavItem } from "../nav-items";
+import { AppSwitcher } from "./app-switcher";
 import { BackendBadge } from "./backend-badge";
 import { TenantSwitcher } from "./tenant-switcher";
+import { UserMenu } from "./user-menu";
 
 interface Crumb {
   label: string;
@@ -40,6 +42,8 @@ const SUB_PATH_LABEL: Record<string, string> = {
     MatButtonModule,
     MatIconModule,
     TenantSwitcher,
+    AppSwitcher,
+    UserMenu,
     BackendBadge,
   ],
   templateUrl: "./app-shell.html",

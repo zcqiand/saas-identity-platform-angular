@@ -42,17 +42,11 @@
         >
         } @if (currentTenantId()) {
         <app-tenant-switcher />
+        <app-app-switcher />
         }
-        <button
-          mat-stroked-button
-          class="logout-btn"
-          (click)="onLogout()"
-          data-testid="logout-btn"
-          data-fn="M01.F04.I06"
-        >
-          <mat-icon>logout</mat-icon>
-          登出
-        </button>
+        <!-- 2026-11-04 人工测试反馈：登出收进用户菜单（独立 logout-btn 退役，
+             data-fn M01.F04.I06 随迁菜单项；react/nextjs 同款顶栏批 20-23） -->
+        <app-user-menu (logout)="onLogout()" />
       </div>
     </header>
     <main class="content">
