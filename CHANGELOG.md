@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### 终审清偿批（2026-12-05）
+
+- fix(终审清偿 2026-12-05)：①user-list-page.ts 搜索 debounceTime 300→200（对齐 react）；②`src/app/lib/status.ts` 补 tenant 两态半边正本（ADR-0057 严格两态：非 1 即 suspended，vue 同款；当前无消费路由，作正本锚位）；③admin-users 行查询 document 级→`fixture.nativeElement` 作用域（上代 fixture 销毁与新代渲染竞态，两代行同数「启用 4→8」；TestHost=router-outlet，页面 DOM 在 fixture 内）；④admin-users 徽章用例「启用 ≥4」弱断言收紧为种子行精确计数。⑤mobile 字段缺口注记（契约 TenantMemberUserView 无 mobile，PATCH undefined 被 JSON 剥除——契约缺口非镜像遗漏，注释在 user-list-page.ts）。
+- fix(种子行计数假红根修 2026-12-05)：④落地后仍两连红（启用 8=4+4）——根因轮内数据：user-list spec 自建 fixture 用户（detail-/edit-/rm-/susp-*，POST /members 直建 sys_user），afterEach 只删 tenant_member，**契约无 DELETE /admin/users** → sys_user 轮内删不掉；vitest 文件序随体量浮动，admin-users 排 user-list 之后即红。徽章计数改种子行锚（SEED.users 逐行），全表计数退役；头注同步。直跑五连 + gate 八连绿收官。
+- chore(诊断批 2026-临时)：gate.json 输出 4000 字封顶（gate.py:676 `out[:4000]`）吃掉失败详情——诊断期临时给 vitest.bridge.config.ts 挂 JSON reporter 取证，结论后已撤。挂账：gate.json 封顶提额（suite scripts 人裁）；gate 通道 23-26s 中途死 4 实录（直跑同期 5 连绿）修后 8 连绿未复现，挂账观察。
+- 备注：admin-users spec 双 waitUserRows() 调用随手并一次。
+
 ### Added
 - REQ-2026-038 镜像批 angular 回放（正源 nextjs 05dae4e，适配参照 react 425c06d；react 批挂账「vue/angular 同款回放另批」的落地批）：
   - T1（f8169c3）添加成员改搜索选人直建（复用 user-list-page 搜索选人弹层，去掉密码/状态字段）；成员两态徽章默认文案「启用」（smallint 0/1/2 未知值兜底启用）。
@@ -18,6 +25,7 @@
 - 面包屑 admin 裸段（nextjs 同款形态，回放不裁）。
 - 添加成员按钮 data-fn 挂 M01.F04.I03 错锚（react 同款，归位另批）。
 - role-menu-grant grantQ/save 的 `{ clientId: "" }` 空参形状（nextjs/react 同款）。
+- 额外挂账（终审批新录）：user-list fixture 用户的 sys_user 残留——跨轮由 globalSetup TRUNCATE 自愈，轮内对 /admin/users 可见；候选=家族级 PG sweep（CT 仓 cleanup-user-rows.ts 同族，正则须扩 detail-/edit-/rm-/susp- 前缀）或 shared 加清扫脚本（shared 变更走人批）。
 
 
 ### 兄弟仓同步清单

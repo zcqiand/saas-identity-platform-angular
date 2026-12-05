@@ -15,7 +15,7 @@ import {
   settle,
   typeInto,
 } from "../../../tests/helpers/ng-test";
-import { installRealChain } from "../../../tests/helpers/real-chain";
+import { installRealChain, SEED } from "../../../tests/helpers/real-chain";
 
 let fixture: ComponentFixture<TestHostComponent>;
 
@@ -37,13 +37,20 @@ async function waitUserRows(): Promise<HTMLElement[]> {
   await waitFor(
     () => {
       fixture.detectChanges();
+      // 行查询锚当前 fixture（TestHost=router-outlet，页面 DOM 在 fixture.nativeElement
+      // 内）：上代 fixture 销毁与新代渲染竞态时 document 级查询会把两代行一起数——
+      // 「启用」4 翻倍 8 假红三连实锤（2026-12-05 终审批），document 级查询退役。
       expect(
-        document.querySelectorAll('[data-testid="admin-user-row"]').length,
+        fixture.nativeElement.querySelectorAll('[data-testid="admin-user-row"]').length,
       ).toBeGreaterThan(0);
     },
     { timeout: 30_000 },
   );
-  return [...document.querySelectorAll<HTMLElement>('[data-testid="admin-user-row"]')];
+  return [
+    ...(fixture.nativeElement.querySelectorAll(
+      '[data-testid="admin-user-row"]',
+    ) as NodeListOf<HTMLElement>),
+  ];
 }
 
 beforeEach(() => {
@@ -63,23 +70,29 @@ describe("平台用户管理页（/admin/users 只读）", () => {
     expect(text).toContain("dave@globex.io");
   });
 
-  it("状态徽章：active→启用（4 行）/ invited→已邀请（carol）/ 无已禁用无停用", async () => {
+  it("状态徽章：active→启用 / invited→已邀请（carol）/ 无已禁用无停用（种子行计数）", async () => {
     await renderAdminUsers();
-    await waitUserRows();
-    const bodyText = document.body.textContent ?? "";
+    const rows = await waitUserRows();
+    const rowText = (r: HTMLElement) => r.textContent ?? "";
     // 真链路实值（nextjs /api/v1/admin/users 小 int 映射 n==2→invited、n==0→disabled、
     // 其余→active）：种子 eve=suspended→灌库 3→线上归 active（后端映射缺口，挂账另批）。
-    expect(bodyText.split("启用").length - 1).toBeGreaterThanOrEqual(4);
-    expect(bodyText).toContain("已邀请");
-    expect(bodyText).not.toContain("已禁用");
+    // 计数必须锚种子行、禁全表计数：轮内 user-list spec 会真建 fixture 用户
+    // （detail-/edit-/rm-/susp-*），且契约无 DELETE /admin/users——sys_user 轮内
+    // 新增删不掉（2026-12-05 终审批「启用 4→8」两连红实锤，文件序浮动决定碰不碰上）。
+    const seedNames = SEED.users.map((u) => u.username);
+    const seedRows = rows.filter((r) => seedNames.some((n) => rowText(r).includes(n)));
+    expect(seedRows.length).toBe(SEED.users.length);
+    expect(seedRows.filter((r) => rowText(r).includes("启用")).length).toBe(4);
+    expect(seedRows.filter((r) => rowText(r).includes("已邀请")).length).toBe(1);
+    expect(seedRows.filter((r) => rowText(r).includes("已禁用")).length).toBe(0);
     // 「停用」只允许出现在成员域两态徽章；本页为全平台三态徽章，不应出现
-    expect(bodyText).not.toContain("停用");
+    expect(seedRows.filter((r) => rowText(r).includes("停用")).length).toBe(0);
   });
 
   it("页面挂 data-fn=M01.F05.I01", async () => {
     await renderAdminUsers();
     await waitUserRows();
-    expect(document.querySelector('[data-fn="M01.F05.I01"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-fn="M01.F05.I01"]')).toBeTruthy();
   });
 
   it("搜索框输入 + 点搜索 → 列表只剩命中行（真 listSysUsers contains）", async () => {
@@ -97,7 +110,9 @@ describe("平台用户管理页（/admin/users 只读）", () => {
     await waitFor(
       () => {
         fixture.detectChanges();
-        const rows = document.querySelectorAll('[data-testid="admin-user-row"]');
+        const rows = fixture.nativeElement.querySelectorAll(
+          '[data-testid="admin-user-row"]',
+        );
         expect(rows.length).toBe(1);
         expect(rows[0].textContent).toContain("dave");
       },

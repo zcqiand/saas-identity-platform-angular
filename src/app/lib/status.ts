@@ -12,3 +12,18 @@ export function sysUserStatusFromSmallint(n: number): SysUserStatus {
   if (n === 0) return "disabled";
   return "active";
 }
+
+// tenant.status smallint ↔ 契约字符串（2026-12-05 人裁两态正典，suite ADR-0057；
+// 全家族两态收敛批）：只有 1=active(启用) / 0=suspended(停用)。与 sysUser 四值
+// （ADR-0032）分域——member/user 域不动。历史值（旧 1/2 制灌库 3）读侧一律
+// suspended：严格两态，非 1 即停用。（终审 Minor 补齐：vue/react 同款正本半边）
+export type TenantStatus = "active" | "suspended";
+
+export function tenantStatusFromSmallint(n: number): TenantStatus {
+  return n === 1 ? "active" : "suspended";
+}
+
+export function tenantStatusToSmallint(s: TenantStatus | undefined): number | undefined {
+  if (s === undefined) return undefined;
+  return s === "suspended" ? 0 : 1;
+}

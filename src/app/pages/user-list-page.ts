@@ -213,7 +213,7 @@ export class MemberPickDialogComponent {
   // 批 24 simplify 镜像：搜索值防抖——逐键刷新候选 queryKey 会让 listSysUsers
   // 每键发一次请求（react 用 useDeferredValue，angular 等价面 = debounceTime）。
   private readonly deferredSearchQuery = toSignal(
-    toObservable(this.searchQuery).pipe(debounceTime(300)),
+    toObservable(this.searchQuery).pipe(debounceTime(200)),
     { initialValue: "" },
   );
   readonly picked = signal<CandidateUser | null>(null);
@@ -624,6 +624,8 @@ export class UserListPageComponent {
     openCrud(this.dialog, {
       title: "编辑用户",
       fields: EDIT_FIELDS,
+      // mobile 固定空串不回填：契约 TenantMemberUserView 无 mobile 字段（无法回填）；
+      // PATCH 里 undefined 会被 JSON 丢弃不清值。与 vue（回填）的 UX 分叉系契约缺口，非镜像遗漏。
       initialValues: { email: u.email ?? "", mobile: "" },
       submitText: "保存",
     })
