@@ -6,9 +6,9 @@ export type AppStatus =
   "active" | "suspended" | "archived" | "invited" | "disabled" | "revoked" | "expired";
 
 const LABEL_ZH: Record<AppStatus, string> = {
-  active: "活跃",
+  active: "启用",
   invited: "已邀请",
-  suspended: "已暂停",
+  suspended: "停用",
   disabled: "已禁用",
   archived: "已归档",
   revoked: "已吊销",
@@ -53,7 +53,11 @@ const LABEL_ZH: Record<AppStatus, string> = {
 })
 export class StatusBadgeComponent {
   readonly status = input.required<AppStatus>();
-  readonly label = computed(() => LABEL_ZH[this.status()]);
+  /** 覆盖默认中文文案（如成员域两态折叠 disabled→停用，镜像 react labels prop） */
+  readonly labels = input<Partial<Record<AppStatus, string>>>({});
+  readonly label = computed(
+    () => this.labels()[this.status()] ?? LABEL_ZH[this.status()],
+  );
   readonly tone = computed(() => {
     const s = this.status();
     if (s === "active") return "primary";

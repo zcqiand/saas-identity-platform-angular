@@ -1,9 +1,10 @@
-// UserListPage — M00.F02/M01.F02 tenant-scoped 成员管理（列表/创建/邀请/详情/编辑/启停/角色/删除）。
-// 移植自 saas-identity-platform-react/src/pages/UserListPage.tsx（REQ-2026-029 T-2）。
-// 走 tenantMembers* orval 生成物 1:1；angular 契约 list 返回扁平 TenantMemberUserView
-// （ADR-0029 双形态归一化在契约层已收敛，无需 react 的 normalizeMemberRow）。
-// 创建走 CreateSysUserRequest（角色不在 create body）→ 成功后二步 assignTenantMemberRoles；
-// 编辑只走 UpdateSysUserRequest {email?, mobile?}（状态已移出，独立启停走 I08）。
+// UserListPage — M00.F02/M01.F02 tenant-scoped 成员管理（列表/搜索选人直建/详情/编辑/启停/角色/移除）。
+// 移植自 saas-identity-platform-react/src/pages/UserListPage.tsx（REQ-2026-038 镜像批 T1）。
+// 走 tenantMembers* / adminUsers* orval 生成物 1:1；angular 契约 list 返回扁平
+// TenantMemberUserView（ADR-0029 双形态归一化在契约层已收敛，无需 react 的
+// normalizeMemberRow）。添加成员 = 搜索选人直建（批 18 2026-11-05 人裁：本页不再
+// 创建 sys_user，邀请链随 2026-11-04 人裁退役）；编辑只走 UpdateSysUserRequest
+// {email?, mobile?}（状态已移出，独立启停走 I08，批 13 两态收敛落 disabled）。
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +13,6 @@ import {
   signal,
 } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
-import { FormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import {
@@ -21,14 +21,13 @@ import {
   MatDialogModule,
   MatDialogRef,
 } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
 import { MatTableModule } from "@angular/material/table";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { firstValueFrom, map } from "rxjs";
+import { toObservable, toSignal } from "@angular/core/rxjs-interop";
+import { debounceTime, firstValueFrom, map } from "rxjs";
 import { QueryClient, injectQuery } from "@tanstack/angular-query";
 
 import { AdminTenantsService } from "../../api/endpoints/admin-tenants/admin-tenants.service";
+import { AdminUsersService } from "../../api/endpoints/admin-users/admin-users.service";
 import { TenantMembersService } from "../../api/endpoints/tenant-members/tenant-members.service";
 import { TenantRolesService } from "../../api/endpoints/tenant-roles/tenant-roles.service";
 import type {
@@ -42,11 +41,20 @@ import { toApiError } from "../../api/api-error";
 import { PageHeaderComponent } from "../ui/page-header.component";
 import { PageLoadingComponent } from "../ui/page-loading.component";
 import { StatusBadgeComponent } from "../ui/status-badge.component";
+import { EmptyStateComponent } from "../ui/empty-state.component";
 import { ToastService } from "../ui/toast.service";
 import { openConfirm } from "../ui/confirm-dialog.component";
 import { openCrud } from "../ui/crud-dialog.component";
 
 const LIST_KEY = "tenantMembersListTenantUsers";
+
+/** listSysUsers 候选行（契约 SysUser 无 password 字段）。 */
+interface CandidateUser {
+  id: string;
+  username: string;
+  email?: string | null;
+  status: string;
+}
 
 // 含 2：分页行为断言需要「每页 2 条」档（tenant1 种子 3 人 → 首页 2 行 + 第 2 页 1 行）
 const PAGE_SIZES = [2, 5, 10, 20];
@@ -65,70 +73,49 @@ const EDIT_FIELDS = [
   { name: "mobile", label: "手机号", placeholder: "13800000000" },
 ];
 
-/** 创建成员弹窗：用户名/初始密码/邮箱 + 角色多选（创建成功后页面二步 assignRoles）。 */
+/** 添加成员弹窗：搜索选人直建（批 18 2026-11-05 人裁，REQ-2026-038 镜像）——
+ * 候选 = 平台级用户模糊搜索（listSysUsers）；已在租户候选置灰标「已在租户中」；
+ * 选中确认只传 {username, email}（重建即复用语义，不创建 sys_user、无 password）。
+ * 409 ALREADY_MEMBER 竞态经 toApiError 兜可读 toast（搜索到确认之间他人加入）。 */
 @Component({
-  selector: "app-member-create-dialog",
+  selector: "app-member-pick-dialog",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    FormsModule,
-    MatButtonModule,
-    MatCheckboxModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-  ],
+  imports: [MatButtonModule, MatDialogModule],
   template: `
-    <h2 mat-dialog-title>创建成员</h2>
+    <h2 mat-dialog-title>添加成员</h2>
     <mat-dialog-content>
-      <p class="dlg-hint">
-        向租户添加一个新用户（契约 CreateSysUserRequest：用户名 + 初始密码 +
-        邮箱；角色创建后二步绑定）。
-      </p>
-      <mat-form-field appearance="outline" class="dlg-field">
-        <mat-label>用户名 *</mat-label>
-        <input
-          matInput
-          data-testid="member-field-username"
-          [value]="username()"
-          (input)="onField('username', $event)"
-          placeholder="alice"
-        />
-      </mat-form-field>
-      <mat-form-field appearance="outline" class="dlg-field">
-        <mat-label>初始密码 *</mat-label>
-        <input
-          matInput
-          type="password"
-          data-testid="member-field-password"
-          [value]="password()"
-          (input)="onField('password', $event)"
-          placeholder="至少 8 位"
-        />
-      </mat-form-field>
-      <mat-form-field appearance="outline" class="dlg-field">
-        <mat-label>邮箱 *</mat-label>
-        <input
-          matInput
-          type="email"
-          data-testid="member-field-email"
-          [value]="email()"
-          (input)="onField('email', $event)"
-          placeholder="alice@acme.io"
-        />
-      </mat-form-field>
-      <div class="role-list" data-testid="member-role-list">
-        @if (data.roles.length === 0) {
-          <div class="role-empty">暂无角色</div>
-        }
-        @for (r of data.roles; track r.id) {
-          <mat-checkbox
-            [attr.data-testid]="'role-opt-' + r.roleCode"
-            [checked]="selected().includes(r.id)"
-            (change)="toggle(r.id, $event.checked)"
-          >
-            <span class="role-code">{{ r.roleCode }}</span>
-            {{ r.roleName }}
-          </mat-checkbox>
+      <p class="dlg-hint">从平台已有用户中选择（不创建新用户）。</p>
+      <input
+        class="dlg-search"
+        data-testid="member-search-input"
+        placeholder="输入用户名或邮箱搜索"
+        [value]="searchQuery()"
+        (input)="onSearch($event)"
+      />
+      <div class="pick-list" data-testid="member-search-list">
+        @if (candidatesQ.isPending()) {
+          <p class="pick-empty">搜索中…</p>
+        } @else if (candidates().length === 0) {
+          <p class="pick-empty">未找到匹配用户（本页面只添加已有用户，不创建新用户）</p>
+        } @else {
+          @for (c of candidates(); track c.id) {
+            <button
+              type="button"
+              class="pick-row"
+              [class.pick-active]="picked()?.id === c.id"
+              [disabled]="isMember(c)"
+              (click)="picked.set(c)"
+              [attr.data-testid]="'member-search-option[' + c.id + ']'"
+            >
+              <span>
+                <span class="pick-name">{{ c.username }}</span>
+                <span class="pick-email">{{ c.email }}</span>
+              </span>
+              @if (isMember(c)) {
+                <span class="pick-intenant">已在租户中</span>
+              }
+            </button>
+          }
         }
       </div>
     </mat-dialog-content>
@@ -137,10 +124,12 @@ const EDIT_FIELDS = [
       <button
         mat-flat-button
         color="primary"
-        data-testid="member-form-submit"
-        (click)="submit()"
+        data-fn="M01.F04.I03"
+        data-testid="member-pick-confirm"
+        [disabled]="!picked() || creating()"
+        (click)="confirm()"
       >
-        创建
+        {{ creating() ? "添加中…" : "添加" }}
       </button>
     </mat-dialog-actions>
   `,
@@ -151,64 +140,140 @@ const EDIT_FIELDS = [
         color: #64748b;
         font-size: 0.8rem;
       }
-      .dlg-field {
-        display: block;
-        margin-bottom: 4px;
+      .dlg-search {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 0.875rem;
+        margin-bottom: 8px;
+        box-sizing: border-box;
       }
-      .role-list {
-        display: flex;
-        max-height: 12rem;
-        flex-direction: column;
-        gap: 4px;
+      .pick-list {
+        max-height: 16rem;
         overflow-y: auto;
         border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 8px;
+        border-radius: 6px;
       }
-      .role-empty {
-        color: #94a3b8;
+      .pick-empty {
+        padding: 12px;
+        margin: 0;
+        color: #64748b;
+        font-size: 0.875rem;
+      }
+      .pick-row {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        text-align: left;
+        font-size: 0.875rem;
+      }
+      .pick-row:hover:not(:disabled) {
+        background: #f8fafc;
+      }
+      .pick-row:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+      .pick-active {
+        background: #e0f2fe;
+      }
+      .pick-name {
+        font-weight: 500;
+      }
+      .pick-email {
+        margin-left: 8px;
+        color: #64748b;
         font-size: 0.75rem;
       }
-      .role-code {
-        font-family: monospace;
+      .pick-intenant {
+        color: #d97706;
         font-size: 0.75rem;
       }
     `,
   ],
 })
-export class MemberCreateDialogComponent {
-  readonly data: { roles: SysRole[] } = inject(MAT_DIALOG_DATA) as { roles: SysRole[] };
+export class MemberPickDialogComponent {
+  readonly data: { tenantId: string; memberKeys: string[] } = inject(MAT_DIALOG_DATA) as {
+    tenantId: string;
+    memberKeys: string[];
+  };
   private readonly ref = inject(MatDialogRef);
+  private readonly adminUsersApi = inject(AdminUsersService);
+  private readonly membersApi = inject(TenantMembersService);
+  private readonly qc = inject(QueryClient);
+  private readonly toast = inject(ToastService);
 
-  readonly username = signal("");
-  readonly password = signal("");
-  readonly email = signal("");
-  readonly selected = signal<string[]>([]);
+  readonly searchQuery = signal("");
+  // 批 24 simplify 镜像：搜索值防抖——逐键刷新候选 queryKey 会让 listSysUsers
+  // 每键发一次请求（react 用 useDeferredValue，angular 等价面 = debounceTime）。
+  private readonly deferredSearchQuery = toSignal(
+    toObservable(this.searchQuery).pipe(debounceTime(300)),
+    { initialValue: "" },
+  );
+  readonly picked = signal<CandidateUser | null>(null);
+  readonly creating = signal(false);
 
-  // jsdom/zoneless 下 ngModel accessor 时序不稳（实测 [diag] 指纹：首字段 CD 被打回
-  // 空），弹窗字段直接吃原生 input 事件——语义等价、无 accessor 中间层。
-  onField(name: "username" | "password" | "email", event: Event): void {
-    const v = (event.target as HTMLInputElement).value;
-    if (name === "username") this.username.set(v);
-    else if (name === "password") this.password.set(v);
-    else this.email.set(v);
+  readonly candidatesQ = injectQuery(() => ({
+    queryKey: ["adminUsersListSysUsers", this.deferredSearchQuery()],
+    queryFn: async () => {
+      const q = this.deferredSearchQuery();
+      const res = await firstValueFrom(
+        this.adminUsersApi.adminUsersListSysUsers({
+          // 空 query 必须整键缺席——Angular HttpParams.fromObject 会把 undefined
+          // 序列化成字面量 "undefined"（valueToString 模板串化，不跳过），服务端
+          // contains('undefined') 永远空集（react axios 对 undefined 是整键剔除，
+          // 语义在此分叉，2026-12-05 实测指纹）。
+          ...(q ? { query: q } : {}),
+          page: 0,
+          pageSize: 20,
+        }),
+      );
+      return res.items;
+    },
+  }));
+  readonly candidates = computed(() => this.candidatesQ.data() ?? []);
+
+  onSearch(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value);
+    this.picked.set(null);
   }
 
-  toggle(roleId: string, checked: boolean): void {
-    const next = new Set(this.selected());
-    if (checked) next.add(roleId);
-    else next.delete(roleId);
-    this.selected.set([...next]);
+  /** 已在租户判定（username/email 任一命中，大小写不敏感）。 */
+  isMember(c: CandidateUser): boolean {
+    return (
+      this.data.memberKeys.includes(c.username.toLowerCase()) ||
+      (!!c.email && this.data.memberKeys.includes(c.email.toLowerCase()))
+    );
   }
 
-  submit(): void {
-    if (!this.username().trim() || !this.password() || !this.email().trim()) return;
-    this.ref.close({
-      username: this.username().trim(),
-      password: this.password(),
-      email: this.email(),
-      roleIds: this.selected(),
-    });
+  /** 选中候选 → POST /members 挂关系（重建即复用语义，只传 username/email）。 */
+  async confirm(): Promise<void> {
+    const c = this.picked();
+    if (!c || this.creating()) return;
+    this.creating.set(true);
+    try {
+      await firstValueFrom(
+        this.membersApi.tenantMembersCreateTenantUser(this.data.tenantId, {
+          username: c.username,
+          email: c.email ?? undefined,
+        } as CreateSysUserRequest),
+      );
+      await this.qc.invalidateQueries({
+        queryKey: ["tenantMembersListTenantUsers", this.data.tenantId],
+      });
+      this.toast.success("成员已添加");
+      this.ref.close(true);
+    } catch (err) {
+      this.toast.error(`添加失败：${toApiError(err).message}`);
+    } finally {
+      this.creating.set(false);
+    }
   }
 }
 
@@ -226,11 +291,10 @@ export class MemberCreateDialogComponent {
         }
         @for (r of data.roles; track r.id) {
           <mat-checkbox
-            [attr.data-testid]="'role-opt-' + r.roleCode"
+            [attr.data-testid]="'role-opt-' + r.id"
             [checked]="data.initialRoleIds.includes(r.id)"
             (change)="toggle(r.id, $event.checked)"
           >
-            <span class="role-code">{{ r.roleCode }}</span>
             {{ r.roleName }}
           </mat-checkbox>
         }
@@ -262,10 +326,6 @@ export class MemberCreateDialogComponent {
       }
       .role-empty {
         color: #94a3b8;
-        font-size: 0.75rem;
-      }
-      .role-code {
-        font-family: monospace;
         font-size: 0.75rem;
       }
     `,
@@ -380,6 +440,7 @@ export class MemberDetailDialogComponent {
     MatTableModule,
     PageHeaderComponent,
     PageLoadingComponent,
+    EmptyStateComponent,
     StatusBadgeComponent,
   ],
   templateUrl: "./user-list-page.html",
@@ -503,6 +564,21 @@ export class UserListPageComponent {
   readonly total = computed(() => this.list.data()?.total ?? 0);
   readonly roles = computed<SysRole[]>(() => this.rolesQ.data() ?? []);
 
+  // 已在租户判定键（username/email 任一命中，大小写不敏感）——候选弹窗打开时
+  // 快照传入（列表页大小 ≤ pageSize，直接重算比 memo 更诚实，镜像 nextjs 注记）。
+  readonly memberKeys = computed<string[]>(() => {
+    const keys = new Set<string>();
+    for (const u of this.users()) {
+      keys.add(u.username.toLowerCase());
+      if (u.email) keys.add(u.email.toLowerCase());
+    }
+    return [...keys];
+  });
+
+  // 成员域两态收敛（批 13 镜像）：列表徽章只呈现 启用/停用——存量 invited 等一并
+  // 显示 停用；契约枚举不动，纯展示面（labels 覆盖 disabled 默认文案）。
+  readonly twoStateLabels = { disabled: "停用" };
+
   onStatusFilter(event: Event): void {
     this.statusFilter.set(
       (event.target as HTMLSelectElement).value as TenantMemberStatus | "",
@@ -535,66 +611,13 @@ export class UserListPageComponent {
     await this.qc.invalidateQueries({ queryKey: [LIST_KEY, this.tenantId()] });
   }
 
+  // 批 18：添加成员 = 搜索选人，不创建用户——弹窗自持候选搜索/确认挂关系，
+  // 成功后自行 invalidate（queryKey 同 LIST_KEY）+ toast。
   openCreate(): void {
-    this.dialog
-      .open(MemberCreateDialogComponent, { data: { roles: this.roles() } })
-      .afterClosed()
-      .subscribe(async (values) => {
-        if (!values) return;
-        try {
-          const created = await firstValueFrom(
-            this.membersApi.tenantMembersCreateTenantUser(this.tenantId(), {
-              username: values.username,
-              password: values.password,
-              email: values.email || undefined,
-            } as CreateSysUserRequest),
-          );
-          if (values.roleIds.length > 0) {
-            await firstValueFrom(
-              this.membersApi.tenantMembersAssignTenantMemberRoles(
-                this.tenantId(),
-                created.id,
-                {
-                  roleIds: values.roleIds,
-                },
-              ),
-            );
-          }
-          await this.invalidate();
-          this.toast.success("用户已创建");
-        } catch (err) {
-          this.toast.error(`创建失败：${toApiError(err).message}`);
-        }
-      });
-  }
-
-  openInvite(): void {
-    openCrud(this.dialog, {
-      title: "邀请成员",
-      description:
-        "发送邀请（后端语义：新建 status=invited 的成员，username 取邮箱前缀；无邀请链接展示面）。",
-      fields: [
-        { name: "email", label: "邮箱", required: true, placeholder: "ivy@acme.io" },
-        { name: "mobile", label: "手机号", placeholder: "13800000000" },
-      ],
-      submitText: "发送邀请",
-    })
-      .afterClosed()
-      .subscribe(async (values) => {
-        if (!values) return;
-        try {
-          await firstValueFrom(
-            this.membersApi.tenantMembersInviteTenantUser(this.tenantId(), {
-              email: values["email"] ? String(values["email"]) : undefined,
-              mobile: values["mobile"] ? String(values["mobile"]) : undefined,
-            }),
-          );
-          await this.invalidate();
-          this.toast.success("邀请已发送");
-        } catch (err) {
-          this.toast.error(`邀请失败：${toApiError(err).message}`);
-        }
-      });
+    this.dialog.open(MemberPickDialogComponent, {
+      data: { tenantId: this.tenantId(), memberKeys: this.memberKeys() },
+      width: "520px",
+    });
   }
 
   openEdit(u: TenantMemberUserView): void {
@@ -670,9 +693,10 @@ export class UserListPageComponent {
       .subscribe(async (ok) => {
         if (!ok) return;
         try {
+          // 批 13 两态收敛（镜像 nextjs/react）：停用落 disabled，不再落 suspended
           await firstValueFrom(
             this.membersApi.tenantMembersChangeTenantUserStatus(this.tenantId(), u.id, {
-              status: suspending ? "suspended" : "active",
+              status: suspending ? "disabled" : "active",
             }),
           );
           await this.invalidate();
@@ -684,9 +708,9 @@ export class UserListPageComponent {
 
   openDelete(u: TenantMemberUserView): void {
     openConfirm(this.dialog, {
-      title: `删除用户「${u.username}」？`,
-      description: "用户删除后不可恢复，已分配的关联角色也会一并解除。",
-      confirmText: "删除",
+      title: `移除成员「${u.username}」？`,
+      description: "成员移除后不可恢复，已分配的关联角色也会一并解除。",
+      confirmText: "移除",
       destructive: true,
     })
       .afterClosed()
@@ -697,9 +721,9 @@ export class UserListPageComponent {
             this.membersApi.tenantMembersDeleteTenantUser(this.tenantId(), u.id),
           );
           await this.invalidate();
-          this.toast.success("用户已删除");
+          this.toast.success("成员已移除");
         } catch (err) {
-          this.toast.error(`删除失败：${toApiError(err).message}`);
+          this.toast.error(`移除失败：${toApiError(err).message}`);
         }
       });
   }

@@ -144,12 +144,12 @@ describe("应用列表——契约 OAuthClient 形状", () => {
     }
   });
 
-  it("数字 status：种子四应用全为 1 → 每行渲染活跃徽章", async () => {
+  // 批 24 simplify 镜像：默认文案收敛后徽章两态 启用/停用。种子四应用全 active → 启用×4
+  it("应用列表状态徽章显示 启用，不显示 活跃/已暂停", async () => {
     await renderApp();
     await waitAppRows(1);
-    expect(leafsByText("活跃").length).toBe(
-      SEED.apps.filter((a) => a.status === 1).length,
-    );
+    expect(leafsByText("启用").length).toBe(SEED.apps.length);
+    expect(leafsByText("活跃").length).toBe(0);
     expect(leafsByText("已暂停").length).toBe(0);
   });
 
