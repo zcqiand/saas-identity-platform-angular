@@ -1,8 +1,5 @@
 <div class="rg-page">
-  <app-page-header
-    [title]="'角色菜单授权'"
-    [descriptionText]="tenantLabel() + ' / 角色 ' + (roleId() || '—')"
-  >
+  <app-page-header [title]="'角色菜单授权'" [descriptionText]="descriptionText()">
     <button mat-stroked-button phActions (click)="clearAll()" data-fn="M00.F04.I04">
       清空
     </button>
@@ -18,30 +15,65 @@
     </button>
   </app-page-header>
 
-  @if (groupsQ.isPending() || grantQ.isPending()) {
-  <app-page-loading />
-  } @else { @for (g of groups(); track g.appCode) {
   <section class="rg-card">
     <h2 class="rg-card-title">
-      {{ g.appName }}
-      <span class="rg-code">({{ g.appCode }})</span>
-      <span class="rg-code">{{ g.menus.length }} 项</span>
+      当前应用菜单
+      <span class="rg-sub">{{ selectedApp().name }}</span>
+      <span class="rg-sub rg-code">{{ menuCount() }} 项</span>
     </h2>
-    <div class="rg-rows">
-      @for (m of g.menus; track m.id) {
-      <label class="rg-row" data-testid="menu-grant-row">
-        <input type="checkbox" [checked]="granted().has(m.id)" (change)="toggle(m.id)" />
-        <span class="rg-title">{{ m.title }}</span>
-        <span class="rg-path">{{ m.path }}</span>
-      </label>
-      }
+    @if (menusQ.isPending()) {
+    <p class="rg-sub">加载中…</p>
+    } @else if (menuCount() === 0) {
+    <p class="rg-sub">暂无菜单</p>
+    } @else {
+    <div class="rg-table-wrap">
+      <table mat-table [dataSource]="rows()">
+        <ng-container matColumnDef="check">
+          <th mat-header-cell *matHeaderCellDef class="rg-col-check"></th>
+          <td mat-cell *matCellDef="let m">
+            <input
+              type="checkbox"
+              [checked]="granted().has(m.id)"
+              (change)="toggle(m.id)"
+              (click)="$event.stopPropagation()"
+            />
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="menu">
+          <th mat-header-cell *matHeaderCellDef>菜单</th>
+          <td mat-cell *matCellDef="let m">
+            <span class="rg-title" [style.paddingLeft.px]="m.depth * 20">
+              @if (m.hasChildren) {
+              <button
+                type="button"
+                class="rg-toggle"
+                [attr.aria-label]="isExpanded(m.id) ? '折叠' : '展开'"
+                [attr.data-testid]="'menu-toggle-' + m.id"
+                (click)="$event.stopPropagation(); toggleExpand(m.id)"
+              >
+                {{ isExpanded(m.id) ? "▾" : "▸" }}
+              </button>
+              }
+              <span>{{ m.title }}</span>
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="path">
+          <th mat-header-cell *matHeaderCellDef class="rg-col-path">路径</th>
+          <td mat-cell *matCellDef="let m" class="rg-path">{{ m.path }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          class="rg-row"
+          data-testid="menu-grant-row"
+          [attr.data-depth]="row.depth"
+          [attr.data-menu-id]="row.id"
+          (click)="toggle(row.id)"
+        ></tr>
+      </table>
     </div>
+    }
   </section>
-  }
-
-  <section class="rg-card">
-    <h2 class="rg-card-title rg-summary-title">当前授权摘要</h2>
-    <p class="rg-summary">共勾选 <b>{{ granted().size }}</b> 项菜单</p>
-  </section>
-  }
 </div>

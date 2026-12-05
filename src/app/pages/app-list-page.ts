@@ -41,16 +41,7 @@ const FIELDS: FieldDef[] = [
     required: true,
     placeholder: "建筑工程实验室管理系统",
   },
-  { name: "clientId", label: "Client ID", required: true, placeholder: "lab-management" },
-  { name: "icon", label: "图标（lucide 名称）", placeholder: "FlaskConical" },
-  { name: "sortOrder", label: "排序", type: "number", defaultValue: 0 },
-  {
-    name: "isFirstParty",
-    label: "一方应用",
-    type: "checkbox",
-    defaultValue: true,
-    hint: "一方应用对租户可见",
-  },
+  { name: "clientId", label: "客户端 ID", required: true, placeholder: "lab-management" },
   {
     name: "status",
     label: "状态",
@@ -59,30 +50,24 @@ const FIELDS: FieldDef[] = [
     defaultValue: "1",
     options: STATUS_OPTIONS,
   },
-  { name: "scopesText", label: "Scopes（逗号分隔）", placeholder: "lab.read, lab.write" },
+  {
+    name: "scopesText",
+    label: "授权范围（逗号分隔）",
+    placeholder: "lab.read, lab.write",
+  },
 ];
 
 const EDIT_FIELDS: FieldDef[] = FIELDS.filter((f) => f.name !== "clientId");
 
-/** 展示行：契约 OAuthClient + react 侧扩展列（icon/sortOrder/isFirstParty，
- * 真后端不回，弹窗预填走缺省）。 */
-type AppRow = OAuthClient & {
-  icon?: string;
-  sortOrder?: number;
-  isFirstParty?: boolean;
-};
+/** 展示行：契约 OAuthClient（批 21：icon/sortOrder/isFirstParty 幻影字段已剔除
+ * ——契约/DB/逻辑三处全无，弹窗面随 react 同批清理）。 */
+type AppRow = OAuthClient;
 
-/** 契约请求 + 行扩展列（显式交叉类型，不隐身）。 */
+/** 契约请求（显式交叉类型，不隐身；status 是家族 smallint 扩展）。 */
 type ClientCreateInput = CreateOAuthClientRequest & {
-  icon?: string;
-  sortOrder?: number;
-  isFirstParty?: boolean;
   status?: number;
 };
 type ClientUpdateInput = UpdateOAuthClientRequest & {
-  icon?: string;
-  sortOrder?: number;
-  isFirstParty?: boolean;
   status?: number;
 };
 
@@ -105,10 +90,6 @@ function toClientInput(values: Record<string, unknown>): ClientCreateInput {
     redirectUris: "",
     scopes: scopesTextToScopes(values["scopesText"]),
     status: Number(values["status"] ?? 1),
-    // 行扩展列：真后端忽略
-    icon: values["icon"] ? String(values["icon"]) : undefined,
-    sortOrder: Number(values["sortOrder"] ?? 0),
-    isFirstParty: Boolean(values["isFirstParty"]),
   };
 }
 
@@ -230,9 +211,6 @@ export class AppListPageComponent {
       fields: EDIT_FIELDS,
       initialValues: {
         clientName: a.clientName,
-        icon: a.icon ?? "",
-        sortOrder: a.sortOrder ?? 0,
-        isFirstParty: a.isFirstParty ?? true,
         status: String(a.status ?? 1),
         scopesText: this.rowScopes(a).join(", "),
       },
@@ -245,10 +223,7 @@ export class AppListPageComponent {
             this.api.adminClientsUpdateClient(a.clientId, {
               clientName: String(values["clientName"] ?? "").trim(),
               scopes: scopesTextToScopes(values["scopesText"]),
-              icon: values["icon"] ? String(values["icon"]) : undefined,
-              sortOrder: Number(values["sortOrder"] ?? 0),
               status: Number(values["status"] ?? 1),
-              isFirstParty: Boolean(values["isFirstParty"]),
             } as ClientUpdateInput),
           );
           await this.invalidate();

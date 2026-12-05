@@ -1,5 +1,5 @@
 <div class="ta-page">
-  <app-page-header [title]="'租户应用'" [descriptionText]="tenantLabel() + ' 订阅的应用'">
+  <app-page-header [title]="'租户应用'" [descriptionText]="tenantLabel() + ' 的应用订阅'">
     <button
       mat-flat-button
       color="primary"
@@ -12,24 +12,24 @@
   </app-page-header>
 
   <section class="ta-card">
-    <h2 class="ta-card-title">订阅列表 ({{ apps().length }})</h2>
+    <h2 class="ta-card-title">租户应用列表 ({{ apps().length }})</h2>
     @if (list.isPending()) {
     <app-page-loading />
     } @else if (apps().length === 0) {
     <app-empty-state
       title="还没有订阅应用"
-      descriptionText="点击「订阅应用」为该租户接入第一个应用。"
+      descriptionText="点击「订阅应用」为租户启用第一个业务应用"
     />
     } @else {
     <div class="ta-table-wrap">
       <table mat-table [dataSource]="apps()">
-        <ng-container matColumnDef="appName">
-          <th mat-header-cell *matHeaderCellDef>应用</th>
-          <td mat-cell *matCellDef="let a" class="ta-name">{{ appName(a.clientId) }}</td>
-        </ng-container>
         <ng-container matColumnDef="clientId">
-          <th mat-header-cell *matHeaderCellDef>Client ID</th>
+          <th mat-header-cell *matHeaderCellDef class="ta-col-client">客户端 ID</th>
           <td mat-cell *matCellDef="let a" class="ta-client">{{ a.clientId }}</td>
+        </ng-container>
+        <ng-container matColumnDef="appName">
+          <th mat-header-cell *matHeaderCellDef>应用名称</th>
+          <td mat-cell *matCellDef="let a" class="ta-name">{{ appName(a.clientId) }}</td>
         </ng-container>
         <ng-container matColumnDef="status">
           <th mat-header-cell *matHeaderCellDef>状态</th>

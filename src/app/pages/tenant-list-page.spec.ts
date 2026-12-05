@@ -12,7 +12,7 @@ import {
   realChainProviders,
   settle,
 } from "../../../tests/helpers/ng-test";
-import { installRealChain, SEED } from "../../../tests/helpers/real-chain";
+import { installRealChain, SEED, testToken } from "../../../tests/helpers/real-chain";
 
 let fixture: ComponentFixture<TestHostComponent>;
 
@@ -109,5 +109,127 @@ describe("M00.F01 租户列表（平台）", () => {
       r.textContent?.includes(SEED.tenants[1].tenantKey),
     )!;
     expect(globexRow.getAttribute("data-selected")).toBe("true");
+  });
+});
+
+// —— 以下镜像 react tests/integration/tenant-list.test.tsx（批24/第二批/第三批文案，
+// REQ-2026-038 T5）——
+describe("租户维护 文案与收敛", () => {
+  function buttonByText(text: string): HTMLButtonElement | undefined {
+    return [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (b) => b.textContent?.trim() === text,
+    );
+  }
+
+  async function closeDialog(): Promise<void> {
+    const cancel = document.querySelector<HTMLElement>('[data-testid="crud-cancel"]');
+    cancel?.click();
+    await settle(fixture);
+  }
+
+  it("页标题显示 租户维护，不再叫 租户管理", async () => {
+    await renderTenants();
+    await waitRows(SEED.tenants.length);
+    fixture.detectChanges();
+    const title = document.querySelector("h1.ph-title");
+    expect(title?.textContent).toBe("租户维护");
+    expect(document.body.textContent).not.toContain("租户管理");
+  });
+
+  it("表头为 代码/名称/状态/操作", async () => {
+    await renderTenants();
+    await waitRows(SEED.tenants.length);
+    fixture.detectChanges();
+    const headers = [...document.querySelectorAll("th[mat-header-cell]")].map((h) =>
+      h.textContent?.trim(),
+    );
+    expect(headers).toEqual(["", "代码", "名称", "状态", "操作"]);
+  });
+
+  it("租户列表状态徽章显示 启用/停用，不再显示 活跃/暂停/已暂停", async () => {
+    await renderTenants();
+    await waitRows(SEED.tenants.length);
+    fixture.detectChanges();
+    // 计数锚 live API 真值（react 同款：不 SEED 硬钉，徽章文案收敛与计数解耦）
+    const res = await fetch(
+      "http://localhost:5101/api/v1/admin/tenants?page=0&pageSize=50",
+      {
+        headers: { Authorization: `Bearer ${testToken()}` },
+      },
+    );
+    const body = (await res.json()) as { items: Array<{ status: string }> };
+    const activeCount = body.items.filter((t) => t.status === "active").length;
+    const leafs = (text: string): number =>
+      [...document.querySelectorAll("*")].filter(
+        (el) => el.children.length === 0 && el.textContent?.trim() === text,
+      ).length;
+    expect(leafs("启用")).toBe(activeCount);
+    expect(leafs("活跃")).toBe(0);
+    expect(leafs("暂停")).toBe(0);
+    expect(leafs("已暂停")).toBe(0);
+  });
+
+  it("编辑租户弹窗 代码 输入禁用、名称可编辑", async () => {
+    await renderTenants();
+    const rows = await waitRows(SEED.tenants.length);
+    const editBtn = rows
+      .find((r) => r.textContent?.includes(SEED.tenants[0].tenantKey))!
+      .querySelector<HTMLButtonElement>('button[data-fn="M00.F01.I04"]');
+    expect(editBtn).toBeTruthy();
+    editBtn!.click();
+    await waitFor(() => {
+      fixture.detectChanges();
+      expect(document.querySelector('[data-testid="crud-field-tenantKey"]')).toBeTruthy();
+    });
+    // crud-dialog 的 data-testid 直接落在 input 元素上（非 wrapper）
+    const code = document.querySelector<HTMLInputElement>(
+      '[data-testid="crud-field-tenantKey"]',
+    );
+    const name = document.querySelector<HTMLInputElement>(
+      '[data-testid="crud-field-name"]',
+    );
+    expect(code?.disabled).toBe(true);
+    expect(name?.disabled).toBe(false);
+    await closeDialog();
+  });
+
+  it("点行选中后头部展示 ACME Corp(acme)（tenantKey 而非 UUID 前缀）", async () => {
+    await renderTenants();
+    const rows = await waitRows(SEED.tenants.length);
+    const acmeRow = rows.find((r) => r.textContent?.includes("acme"))!;
+    expect(acmeRow).toBeTruthy();
+    acmeRow.click();
+    await settle(fixture);
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain("(acme)");
+    expect(document.body.textContent).not.toMatch(/\(00000000\)/);
+  });
+
+  it("新建租户弹窗字段标签显示 代码，不显示 Code", async () => {
+    await renderTenants();
+    await waitRows(SEED.tenants.length);
+    fixture.detectChanges();
+    buttonByText("新建租户")!.click();
+    await waitFor(() => {
+      fixture.detectChanges();
+      expect(document.querySelector("mat-dialog-content")).toBeTruthy();
+    });
+    const dlg = document.querySelector("mat-dialog-content")!;
+    expect(dlg.textContent).toContain("代码");
+    expect(dlg.textContent).not.toContain("Code");
+    await closeDialog();
+  });
+
+  // 2026-11-04 第二批：旧 localStorage 条目缺 key 时已选中描述也从列表解析
+  it("已选中描述缺 key 时从租户列表解析 tenantKey 显示 (acme)", async () => {
+    localStorage.setItem(
+      "saas.selected.tenant",
+      JSON.stringify({ id: SEED.tenants[0].id, name: SEED.tenants[0].name }),
+    );
+    await renderTenants();
+    await waitRows(SEED.tenants.length);
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain("(acme)");
+    expect(document.body.textContent).not.toMatch(/\(00000000\)/);
   });
 });

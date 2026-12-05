@@ -173,3 +173,22 @@ describe("菜单树", () => {
     expect(nested.length).toBeGreaterThan(0);
   });
 });
+
+// —— 批 22 文案（REQ-2026-038 T5 镜像 react menu-tree.test.tsx）：契约
+// directory/menu/button → 分组/页面/操作（列文案去英文+去括注）——
+describe("菜单树类型列文案", () => {
+  it("菜单树类型列显示 分组/页面/操作，不显示 目录/按钮（操作）", async () => {
+    await renderTree();
+    const rows = await waitMenuRowsExact(menusByAppCode("lab-management").length);
+    const typeCell = (row: HTMLElement): string =>
+      row.querySelectorAll("td")[1]!.textContent!.trim();
+    const rowByTitle = (title: string): HTMLElement =>
+      rows.find((r) => r.textContent?.includes(title))!;
+    // 种子 lab 菜单：仪表盘=页面（menu），资源管理=分组（directory）
+    expect(typeCell(rowByTitle("仪表盘"))).toBe("页面");
+    expect(typeCell(rowByTitle("资源管理"))).toBe("分组");
+    const allTypes = rows.map(typeCell).join("|");
+    expect(allTypes).not.toContain("目录");
+    expect(allTypes).not.toContain("按钮（操作）");
+  });
+});

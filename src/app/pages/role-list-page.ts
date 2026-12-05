@@ -28,7 +28,7 @@ import { type FieldDef, openCrud } from "../ui/crud-dialog.component";
 const LIST_KEY = "tenantRolesListSysRoles";
 
 const FIELDS: FieldDef[] = [
-  { name: "roleCode", label: "Code", required: true, placeholder: "admin" },
+  { name: "roleCode", label: "代码", required: true, placeholder: "admin" },
   { name: "roleName", label: "名称", required: true, placeholder: "管理员" },
 ];
 

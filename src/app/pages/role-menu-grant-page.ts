@@ -1,8 +1,15 @@
-// RoleMenuGrantPage — M00.F04 角色 ↔ 菜单授权（按 client 分组的勾选矩阵 + 保存）。
-// 移植自 saas-identity-platform-react/src/pages/RoleMenuGrantPage.tsx
-// （REQ-2026-029 T-2）。app 寻址统一 code 形（clientId）：真后端按 client_id 列
-// 查，行 UUID 会 404。granted 集合由 grantQ 数据经 effect 灌入（react useEffect
-// 同构），勾选/清空只动本地集合，保存整集 PUT。
+// RoleMenuGrantPage — M00.F04 角色 ↔ 菜单授权（当前应用菜单树形勾选 + 保存）。
+// 移植自 saas-identity-platform-react/src/pages/RoleMenuGrantPage.tsx。
+// 批 14（2026-11-04 人工测试反馈）：页头描述 = 角色 角色名称（代码），不出 roleId 前缀
+// 批 19（2026-11-07 人工测试反馈）：页内「选择应用」下拉移除
+// 批 20（2026-11-07 人工测试反馈）：数据源 = 头部应用切换器选中项
+// （SelectionStoreService.selectedApp.id 即 clientId，AppSwitcher 写入）的菜单，
+//   不再拉全部应用合树；「当前授权摘要」卡片删除
+// 批 15：菜单树形显示（buildTree 收敛到公共工具，REQ-2026-038 T5）。
+// app 寻址统一 code 形（clientId）：真后端按 client_id 列查，行 UUID 会 404。
+// granted 集合由 grantQ 数据经 effect 灌入（react useEffect 同构），勾选/清空只动
+// 本地集合，保存整集 PUT；mutation 面无 toast——save() 的 toast 是唯一一份
+// （终审 Important：手动 mutation 残留 onSuccess/onError toast 曾叠成双份）。
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,32 +21,40 @@ import {
 import { ActivatedRoute } from "@angular/router";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
+import { MatTableModule } from "@angular/material/table";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { firstValueFrom, map } from "rxjs";
 import { QueryClient, injectQuery } from "@tanstack/angular-query";
 
-import { AdminClientsService } from "../../api/endpoints/admin-clients/admin-clients.service";
-import { AdminTenantsService } from "../../api/endpoints/admin-tenants/admin-tenants.service";
 import { ClientMenusService } from "../../api/endpoints/client-menus/client-menus.service";
 import { TenantRoleMenusService } from "../../api/endpoints/tenant-role-menus/tenant-role-menus.service";
+import { TenantRolesService } from "../../api/endpoints/tenant-roles/tenant-roles.service";
 import type { SetSysRoleMenusRequest, SysMenu } from "../../api/endpoints/model";
 import { toApiError } from "../../api/api-error";
+import { SelectionStoreService } from "../../state/selection-store.service";
 import { PageHeaderComponent } from "../ui/page-header.component";
-import { PageLoadingComponent } from "../ui/page-loading.component";
 import { ToastService } from "../ui/toast.service";
+import { buildTree } from "../ui/tree-table";
 
 const GRANT_KEY = "tenantRoleMenusListSysRoleMenus";
 
-interface MenuGroup {
-  appCode: string;
-  appName: string;
-  menus: SysMenu[];
+type MenuNode = SysMenu & { children: MenuNode[] };
+
+interface GrantRow extends SysMenu {
+  depth: number;
+  hasChildren: boolean;
+  /** 展平行剥掉 children（TS 超属性检查）；消费面只读 depth/hasChildren */
+  children?: unknown;
+}
+
+function buildMenuTree(menus: SysMenu[]): MenuNode[] {
+  return buildTree(menus) as unknown as MenuNode[];
 }
 
 @Component({
   selector: "app-role-menu-grant-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCardModule, PageHeaderComponent, PageLoadingComponent],
+  imports: [MatButtonModule, MatCardModule, MatTableModule, PageHeaderComponent],
   templateUrl: "./role-menu-grant-page.html",
   styles: [
     `
@@ -61,17 +76,19 @@ interface MenuGroup {
         align-items: baseline;
         gap: 0.5rem;
       }
-      .rg-code {
-        font-family: monospace;
+      .rg-sub {
         font-size: 0.75rem;
         color: #64748b;
       }
+      .rg-code {
+        font-family: monospace;
+      }
+      .rg-table-wrap {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+      }
       .rg-row {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.5rem 0.75rem;
-        border-radius: 6px;
         cursor: pointer;
       }
       .rg-row:hover {
@@ -80,29 +97,37 @@ interface MenuGroup {
       .rg-title {
         font-weight: 500;
         font-size: 0.875rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+      }
+      .rg-toggle {
+        margin-right: 0.25rem;
+        border: none;
+        background: none;
+        cursor: pointer;
+        color: #94a3b8;
+        padding: 0;
+        width: 1rem;
+        height: 1rem;
+        line-height: 1rem;
       }
       .rg-path {
         font-family: monospace;
         font-size: 0.75rem;
         color: #64748b;
       }
-      .rg-summary {
-        font-size: 0.875rem;
-      }
-      .rg-summary b {
-        font-weight: 700;
-      }
     `,
   ],
 })
 export class RoleMenuGrantPageComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly api = inject(AdminTenantsService);
-  private readonly clientsApi = inject(AdminClientsService);
+  private readonly rolesApi = inject(TenantRolesService);
   private readonly menusApi = inject(ClientMenusService);
   private readonly roleMenusApi = inject(TenantRoleMenusService);
   private readonly qc = inject(QueryClient);
   private readonly toast = inject(ToastService);
+  private readonly selection = inject(SelectionStoreService);
 
   readonly tenantId = toSignal(
     this.route.paramMap.pipe(map((p) => p.get("tenantId") ?? "")),
@@ -117,50 +142,40 @@ export class RoleMenuGrantPageComponent {
   readonly granted = signal<Set<string>>(new Set());
   readonly saving = signal(false);
 
-  readonly tenantQ = injectQuery(() => ({
-    queryKey: ["adminTenantsGetTenant", this.tenantId()],
-    queryFn: async () =>
-      await firstValueFrom(this.api.adminTenantsGetTenant(this.tenantId())),
-    enabled: this.tenantId() !== "",
-  }));
+  /** 用「collapsed」而不是「expanded」：初始空，首屏全部父级默认展开（TreeTable
+   * defaultExpanded="all" 同语义）。 */
+  private readonly collapsedIds = signal<Set<string>>(new Set());
 
-  readonly tenantLabel = computed(() => {
-    const t = this.tenantQ.data();
-    return t ? `${t.name}（${t.tenantKey}）` : "未知租户";
+  /** 批 20：数据源 = 头部应用切换器选中项（id=code 形 clientId）。 */
+  readonly selectedApp = this.selection.selectedApp;
+
+  // 批 14：角色名/代码（描述显示 角色 角色名称（代码））
+  readonly roleQ = injectQuery(() => ({
+    queryKey: ["tenantRolesGetSysRole", this.tenantId(), this.roleId()],
+    queryFn: async () =>
+      await firstValueFrom(
+        this.rolesApi.tenantRolesGetSysRole(this.tenantId(), this.roleId()),
+      ),
+    enabled: this.tenantId() !== "" && this.roleId() !== "",
+  }));
+  readonly role = computed(() => this.roleQ.data() ?? null);
+  readonly descriptionText = computed(() => {
+    const r = this.role();
+    return r ? `角色 ${r.roleName}（${r.roleCode}）` : "角色";
   });
 
-  // 平台所有 client 下的菜单，按 client 分组（每张 Card 独立 menus，勿共享）
-  readonly appsQ = injectQuery(() => ({
-    queryKey: ["adminClientsListClients"],
-    queryFn: async () => {
-      const res = await firstValueFrom(this.clientsApi.adminClientsListClients());
-      return res.items;
-    },
+  readonly menusQ = injectQuery(() => ({
+    queryKey: [
+      "roleMenuGrantMenus",
+      this.tenantId(),
+      this.roleId(),
+      this.selectedApp().id,
+    ],
+    queryFn: async () =>
+      await firstValueFrom(this.menusApi.clientMenusListSysMenus(this.selectedApp().id)),
+    enabled:
+      this.tenantId() !== "" && this.roleId() !== "" && this.selectedApp().id !== "",
   }));
-
-  readonly apps = computed(() => this.appsQ.data() ?? []);
-  readonly appsKey = computed(() =>
-    this.apps()
-      .map((a) => a.clientId)
-      .join(","),
-  );
-
-  readonly groupsQ = injectQuery(() => ({
-    queryKey: ["roleMenuGrantAllGroups", this.tenantId(), this.roleId(), this.appsKey()],
-    queryFn: async (): Promise<MenuGroup[]> => {
-      const items = this.apps();
-      return Promise.all(
-        items.map(async (a) => ({
-          appCode: a.clientId,
-          appName: a.clientName,
-          menus: await firstValueFrom(this.menusApi.clientMenusListSysMenus(a.clientId)),
-        })),
-      );
-    },
-    enabled: this.tenantId() !== "" && this.roleId() !== "" && this.apps().length > 0,
-  }));
-
-  readonly groups = computed<MenuGroup[]>(() => this.groupsQ.data() ?? []);
 
   readonly grantQ = injectQuery(() => ({
     queryKey: [GRANT_KEY, this.tenantId(), this.roleId()],
@@ -176,6 +191,49 @@ export class RoleMenuGrantPageComponent {
       ),
     enabled: this.tenantId() !== "" && this.roleId() !== "",
   }));
+
+  readonly menus = computed<SysMenu[]>(() => this.menusQ.data() ?? []);
+  readonly menuCount = computed(() => this.menus().length);
+
+  readonly rows = computed<GrantRow[]>(() => {
+    const tree = buildMenuTree(this.menus());
+    const parentIds = new Set<string>();
+    const collect = (ns: MenuNode[]): void => {
+      for (const n of ns) {
+        if (n.children.length) {
+          parentIds.add(n.id);
+          collect(n.children);
+        }
+      }
+    };
+    collect(tree);
+    const collapsed = this.collapsedIds();
+    const expanded = new Set<string>();
+    for (const id of parentIds) if (!collapsed.has(id)) expanded.add(id);
+    const out: GrantRow[] = [];
+    const flatten = (ns: MenuNode[], depth: number): void => {
+      for (const n of ns) {
+        const hasChildren = n.children.length > 0;
+        out.push({ ...n, children: [], depth, hasChildren });
+        if (hasChildren && expanded.has(n.id)) flatten(n.children, depth + 1);
+      }
+    };
+    flatten(tree, 0);
+    return out;
+  });
+
+  readonly displayedColumns = ["check", "menu", "path"];
+
+  isExpanded(id: string): boolean {
+    return !this.collapsedIds().has(id);
+  }
+
+  toggleExpand(id: string): void {
+    const next = new Set(this.collapsedIds());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.collapsedIds.set(next);
+  }
 
   constructor() {
     effect(() => {

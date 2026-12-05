@@ -160,3 +160,87 @@ describe("应用列表——契约 OAuthClient 形状", () => {
     expect(leafsByText("clientId: saas-console").length).toBeGreaterThanOrEqual(1);
   });
 });
+
+// —— 以下镜像 react tests/integration/app-list.test.tsx（批21/24 + 第三批，
+// REQ-2026-038 T5）——
+describe("应用维护 文案与收敛", () => {
+  function buttonByText(text: string): HTMLButtonElement | undefined {
+    return [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (b) => b.textContent?.trim() === text,
+    );
+  }
+
+  async function openCreateDialog(): Promise<HTMLElement> {
+    await renderApp();
+    await waitAppRows(1);
+    fixture.detectChanges();
+    buttonByText("新建应用")!.click();
+    return await waitFor(() => {
+      fixture.detectChanges();
+      const dlg = document.querySelector<HTMLElement>("mat-dialog-content");
+      expect(dlg).toBeTruthy();
+      return dlg!;
+    });
+  }
+
+  async function openEditDialog(): Promise<HTMLElement> {
+    await renderApp();
+    await waitAppRows(1);
+    fixture.detectChanges();
+    const editBtn = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (b) => b.getAttribute("data-fn") === "M04.F01.I04",
+    );
+    expect(editBtn).toBeTruthy();
+    editBtn!.click();
+    return await waitFor(() => {
+      fixture.detectChanges();
+      const dlg = document.querySelector<HTMLElement>("mat-dialog-content");
+      expect(dlg).toBeTruthy();
+      return dlg!;
+    });
+  }
+
+  async function closeDialog(): Promise<void> {
+    document.querySelector<HTMLElement>('[data-testid="crud-cancel"]')?.click();
+    await settle(fixture);
+  }
+
+  // 2026-11-04 人工测试反馈（第二批）：页标题与侧边栏菜单同源——应用维护
+  it("页标题显示 应用维护，不再叫 应用管理", async () => {
+    await renderApp();
+    await waitAppRows(1);
+    fixture.detectChanges();
+    const title = document.querySelector("h1.ph-title");
+    expect(title?.textContent).toBe("应用维护");
+    expect(document.body.textContent).not.toContain("应用管理");
+  });
+
+  // 2026-11-04 第三批：界面去英文——弹窗标签 客户端 ID/授权范围，不显示 Client ID/Scopes
+  it("新建应用弹窗标签显示 客户端 ID/授权范围，不显示 Client ID/Scopes", async () => {
+    const dlg = await openCreateDialog();
+    expect(dlg.textContent).toContain("客户端 ID");
+    expect(dlg.textContent).toContain("授权范围");
+    expect(dlg.textContent).not.toContain("Client ID");
+    expect(dlg.textContent).not.toContain("Scopes");
+    await closeDialog();
+  });
+
+  // 批 21：契约删字段（一方应用/图标/排序 幻影字段清理）
+  it("新建应用弹窗无幻影字段：一方应用/图标/排序 不出现", async () => {
+    const dlg = await openCreateDialog();
+    expect(dlg.textContent).not.toContain("一方应用");
+    expect(dlg.textContent).not.toContain("图标");
+    expect(dlg.textContent).not.toContain("排序");
+    expect(dlg.textContent).toContain("客户端 ID");
+    expect(dlg.textContent).toContain("状态");
+    await closeDialog();
+  });
+
+  it("编辑应用弹窗无幻影字段：一方应用/图标/排序 不出现", async () => {
+    const dlg = await openEditDialog();
+    expect(dlg.textContent).not.toContain("一方应用");
+    expect(dlg.textContent).not.toContain("图标");
+    expect(dlg.textContent).not.toContain("排序");
+    await closeDialog();
+  });
+});

@@ -46,7 +46,7 @@ function formatExpireTime(expireTime?: string): string {
 }
 
 const SUBSCRIBE_FIELDS: FieldDef[] = [
-  { name: "clientId", label: "Client ID", required: true, placeholder: "lab-management" },
+  { name: "clientId", label: "客户端 ID", required: true, placeholder: "lab-management" },
   {
     name: "expireTime",
     label: "到期时间",
@@ -138,7 +138,7 @@ export class TenantApplicationsListPageComponent {
     { initialValue: this.route.snapshot.paramMap.get("tenantId") ?? "" },
   );
 
-  readonly displayedColumns = ["appName", "clientId", "status", "expireTime", "actions"];
+  readonly displayedColumns = ["clientId", "appName", "status", "expireTime", "actions"];
   readonly subscribeFields = SUBSCRIBE_FIELDS;
   readonly updateFields = UPDATE_FIELDS;
 
@@ -196,7 +196,7 @@ export class TenantApplicationsListPageComponent {
     openCrud(this.dialog, {
       title: "订阅应用",
       description:
-        "输入应用 Client ID 与（可选）到期时间。订阅后租户内的角色可分配菜单权限。",
+        "输入应用的客户端 ID 与（可选）到期时间。订阅后租户内的角色可分配菜单权限。",
       fields: SUBSCRIBE_FIELDS,
       submitText: "创建",
     })
@@ -250,7 +250,7 @@ export class TenantApplicationsListPageComponent {
 
   openRemove(a: TenantApplication): void {
     openConfirm(this.dialog, {
-      title: `取消订阅「${a.clientId}」？`,
+      title: `取消订阅「${this.appName(a.clientId)}」？`,
       description: "租户下该应用的所有角色菜单授权将一并清除。不可撤销。",
       confirmText: "取消订阅",
       destructive: true,

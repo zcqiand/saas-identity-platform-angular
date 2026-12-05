@@ -34,13 +34,16 @@ import { PageLoadingComponent } from "../ui/page-loading.component";
 import { ToastService } from "../ui/toast.service";
 import { openConfirm } from "../ui/confirm-dialog.component";
 import { type FieldDef, openCrud } from "../ui/crud-dialog.component";
+import { buildTree, parentMenuOptions } from "../ui/tree-table";
 
 const MENUS_KEY = "clientMenusListSysMenus";
 
+// 批 22（2026-11-07 人工测试反馈）：契约 directory/menu/button → 分组/页面/操作
+// （REQ-2026-038 T5 镜像 react MenuTreePage）
 const TYPE_OPTIONS = [
-  { value: "directory", label: "目录（容器）" },
-  { value: "menu", label: "菜单（叶子）" },
-  { value: "button", label: "按钮（操作）" },
+  { value: "directory", label: "分组（容器）" },
+  { value: "menu", label: "页面（叶子）" },
+  { value: "button", label: "操作（按钮）" },
 ];
 
 const STATUS_OPTIONS = [
@@ -59,13 +62,6 @@ const FIELDS: FieldDef[] = [
     defaultValue: "menu",
     options: TYPE_OPTIONS,
   },
-  {
-    name: "parentId",
-    label: "父菜单",
-    type: "select",
-    options: [],
-    placeholder: "（无，顶级）",
-  },
   { name: "sortOrder", label: "排序", type: "number", defaultValue: 0 },
   {
     name: "status",
@@ -79,38 +75,18 @@ const FIELDS: FieldDef[] = [
 
 const EDIT_FIELDS: FieldDef[] = FIELDS.filter((f) => f.name !== "title");
 
-interface MenuNode {
-  menu: SysMenu;
-  children: MenuNode[];
-  hasChildren: boolean;
-}
+type MenuNode = SysMenu & { children: MenuNode[] };
 
 interface MenuRow extends SysMenu {
   depth: number;
   hasChildren: boolean;
+  /** 展平行剥掉 children（TS 超属性检查）；消费面只读 depth/hasChildren */
+  children?: unknown;
 }
 
-function buildTree(menus: SysMenu[]): MenuNode[] {
-  const byId = new Map<string, MenuNode>();
-  for (const m of menus) byId.set(m.id, { menu: m, children: [], hasChildren: false });
-  const roots: MenuNode[] = [];
-  for (const m of menus) {
-    const node = byId.get(m.id)!;
-    if (m.parentId && byId.has(m.parentId)) {
-      byId.get(m.parentId)!.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-  for (const n of byId.values()) n.hasChildren = n.children.length > 0;
-  const sortByOrder = (a: MenuNode, b: MenuNode) =>
-    a.menu.sortOrder - b.menu.sortOrder || a.menu.title.localeCompare(b.menu.title);
-  const recurse = (ns: MenuNode[]): void => {
-    ns.sort(sortByOrder);
-    for (const n of ns) recurse(n.children);
-  };
-  recurse(roots);
-  return roots;
+// 树构造收敛到公共工具 buildTree（REQ-2026-038 T5 批 24；页内私有实现退役）
+function buildMenuTree(menus: SysMenu[]): MenuNode[] {
+  return buildTree(menus) as unknown as MenuNode[];
 }
 
 function flattenTree(
@@ -120,8 +96,9 @@ function flattenTree(
   out: MenuRow[],
 ): void {
   for (const n of nodes) {
-    out.push({ ...n.menu, depth, hasChildren: n.hasChildren });
-    if (n.hasChildren && expanded.has(n.menu.id)) {
+    const hasChildren = n.children.length > 0;
+    out.push({ ...n, children: [], depth, hasChildren });
+    if (hasChildren && expanded.has(n.id)) {
       flattenTree(n.children, expanded, depth + 1, out);
     }
   }
@@ -255,22 +232,25 @@ export class MenuTreePageComponent {
 
   readonly allMenus = computed<SysMenu[]>(() => this.menusQ.data() ?? []);
 
-  /** 父菜单下拉用：无视展开状态的扁平视图（深度缩进）。 */
-  readonly flatForSelect = computed<Array<{ menu: SysMenu; depth: number }>>(() => {
-    const out: Array<{ menu: SysMenu; depth: number }> = [];
+  /** 父菜单下拉用：无视展开状态的扁平视图（全展开深度）。批 24：选项数组
+   * 统一走 tree-table.parentMenuOptions（（无，顶级）占位 + U+3000 缩进 └─）。 */
+  readonly flatForSelect = computed<
+    Array<{ id: string; depth: number; title?: string; path?: string }>
+  >(() => {
+    const out: Array<{ id: string; depth: number; title?: string; path?: string }> = [];
     const walk = (nodes: MenuNode[], depth: number): void => {
       for (const n of nodes) {
-        out.push({ menu: n.menu, depth });
+        out.push({ id: n.id, depth, title: n.title, path: n.path });
         walk(n.children, depth + 1);
       }
     };
-    walk(buildTree(this.allMenus()), 0);
+    walk(buildMenuTree(this.allMenus()), 0);
     return out;
   });
 
   readonly rows = computed<MenuRow[]>(() => {
     const allMenus = this.allMenus();
-    const tree = buildTree(allMenus);
+    const tree = buildMenuTree(allMenus);
     const parentIds = new Set<string>();
     for (const m of allMenus) if (m.parentId) parentIds.add(m.parentId);
     const collapsed = this.collapsedIds();
@@ -293,7 +273,8 @@ export class MenuTreePageComponent {
   }
 
   typeLabel(t: string): string {
-    return t === "directory" ? "目录" : t === "button" ? "按钮" : "菜单";
+    // 批 22：契约 directory/menu/button → 分组/页面/操作
+    return t === "directory" ? "分组" : t === "button" ? "操作" : "页面";
   }
 
   statusLabel(s: number): string {
@@ -313,15 +294,7 @@ export class MenuTreePageComponent {
   }
 
   private parentOptions(excludeId?: string): Array<{ value: string; label: string }> {
-    return [
-      { value: "", label: "（无，顶级）" },
-      ...this.rows()
-        .filter((m) => m.id !== excludeId)
-        .map((m) => ({
-          value: m.id,
-          label: `${"  ".repeat(m.depth)}${m.title} · ${m.path ?? ""}`,
-        })),
-    ];
+    return parentMenuOptions(this.flatForSelect(), excludeId);
   }
 
   openCreate(): void {
@@ -329,12 +302,14 @@ export class MenuTreePageComponent {
       title: "新建菜单",
       fields: [
         ...FIELDS,
+        // 批 24：parentId 不进 FIELDS——新建弹窗此前 [FIELDS, {parentId}] 出现两个
+        // 同名 select（残影）；现在三处弹窗统一显式追加这一份（react 同款收敛）
         {
           name: "parentId",
           label: "父菜单",
           type: "select",
-          options: this.parentOptions(),
           defaultValue: "",
+          options: this.parentOptions(),
         },
       ],
       submitText: "创建",
@@ -369,22 +344,16 @@ export class MenuTreePageComponent {
   openEdit(m: SysMenu): void {
     openCrud(this.dialog, {
       title: "编辑菜单",
-      fields: EDIT_FIELDS.map((f) =>
-        f.name === "parentId"
-          ? {
-              ...f,
-              options: [
-                { value: "", label: "（无，顶级）" },
-                ...this.flatForSelect()
-                  .filter((x) => x.menu.id !== m.id)
-                  .map((x) => ({
-                    value: x.menu.id,
-                    label: `${"  ".repeat(x.depth)}${x.menu.path ?? ""} · ${x.menu.title}`,
-                  })),
-              ],
-            }
-          : f,
-      ),
+      fields: [
+        ...EDIT_FIELDS,
+        {
+          name: "parentId",
+          label: "父菜单",
+          type: "select",
+          defaultValue: "",
+          options: this.parentOptions(m.id),
+        },
+      ],
       initialValues: {
         title: m.title,
         path: m.path ?? "",

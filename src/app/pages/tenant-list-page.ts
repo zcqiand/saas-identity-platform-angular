@@ -30,8 +30,10 @@ import { type FieldDef, type FieldValue, openCrud } from "../ui/crud-dialog.comp
 const LIST_KEY = "adminTenantsListTenants";
 
 // 契约字段 tenantKey（shared OpenAPI；9/7 起 code→tenantKey，页面 2026-09-11 随 E2E 铺开迁移）
+// 批 24/第三批文案（REQ-2026-038 T5 镜像 react TenantListPage）：Code→代码、
+// suspended 选项 停用（不再 暂停）
 const FIELDS: FieldDef[] = [
-  { name: "tenantKey", label: "Code", required: true, placeholder: "acme" },
+  { name: "tenantKey", label: "代码", required: true, placeholder: "acme" },
   { name: "name", label: "名称", required: true, placeholder: "ACME Corp" },
   {
     name: "status",
@@ -41,10 +43,16 @@ const FIELDS: FieldDef[] = [
     defaultValue: "active",
     options: [
       { value: "active", label: "启用" },
-      { value: "suspended", label: "暂停" },
+      { value: "suspended", label: "停用" },
     ],
   },
 ];
+
+// 编辑态：tenantKey 是身份字段（引用面：成员/应用/角色路径与 SSO clientId 接线），
+// 创建后不可改（2026-11-04 人工测试反馈：编辑租户 Code 不应可编辑）
+const EDIT_FIELDS: FieldDef[] = FIELDS.map((f) =>
+  f.name === "tenantKey" ? { ...f, disabled: true } : f,
+);
 
 @Component({
   selector: "app-tenant-list-page",
@@ -113,14 +121,26 @@ export class TenantListPageComponent {
 
   readonly tenants = computed<Tenant[]>(() => this.list.data() ?? []);
   readonly selectedId = computed(() => this.selection.selectedTenant().id);
+
+  // 已选中展示 key（2026-11-04 人工测试反馈：ACME Corp(acme)，不显示 UUID 前缀）。
+  // 旧 localStorage 条目缺 key 时从列表按 id 解析 tenantKey 兜底（react 同款）。
+  readonly selectedKey = computed(() => {
+    const sel = this.selection.selectedTenant();
+    if (!sel) return null;
+    return (
+      this.tenants().find((t) => t.id === sel.id)?.tenantKey ??
+      sel.key ??
+      sel.id.slice(0, 8)
+    );
+  });
   readonly descriptionText = computed(() => {
     const sel = this.selection.selectedTenant();
     const base = "管理 SaaS 平台上的所有租户账号";
-    return sel ? `${base} · 已选中 ${sel.name} (${sel.id.slice(0, 8)})` : base;
+    return sel ? `${base} · 已选中 ${sel.name} (${this.selectedKey()})` : base;
   });
 
   selectTenant(t: Tenant): void {
-    this.selection.setSelectedTenant({ id: t.id, name: t.name });
+    this.selection.setSelectedTenant({ id: t.id, name: t.name, key: t.tenantKey });
   }
 
   private async invalidate(): Promise<void> {
@@ -130,7 +150,7 @@ export class TenantListPageComponent {
   openCreate(): void {
     openCrud(this.dialog, {
       title: "新建租户",
-      description: "创建一个新的租户账号。Code 与名称不可重复。",
+      description: "创建一个新的租户账号。代码与名称不可重复。",
       fields: FIELDS,
       submitText: "创建",
     })
@@ -152,7 +172,7 @@ export class TenantListPageComponent {
   openEdit(t: Tenant): void {
     openCrud(this.dialog, {
       title: "编辑租户",
-      fields: FIELDS,
+      fields: EDIT_FIELDS,
       initialValues: {
         tenantKey: t.tenantKey,
         name: t.name,

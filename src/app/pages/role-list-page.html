@@ -1,5 +1,5 @@
 <div class="rl-page">
-  <app-page-header [title]="'角色权限'" [descriptionText]="tenantLabel() + ' 的角色矩阵'">
+  <app-page-header [title]="'租户角色'" [descriptionText]="tenantLabel() + ' 的角色矩阵'">
     <button
       mat-flat-button
       color="primary"
@@ -19,7 +19,7 @@
     <div class="rl-table-wrap">
       <table mat-table [dataSource]="roles()">
         <ng-container matColumnDef="roleCode">
-          <th mat-header-cell *matHeaderCellDef>Code</th>
+          <th mat-header-cell *matHeaderCellDef>代码</th>
           <td mat-cell *matCellDef="let r" class="rl-code">{{ r.roleCode }}</td>
         </ng-container>
         <ng-container matColumnDef="roleName">

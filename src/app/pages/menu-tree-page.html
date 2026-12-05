@@ -35,11 +35,11 @@
   </app-page-header>
 
   <section class="mt-card">
-    <h2 class="mt-card-title">菜单树 ({{ rows().length }} 项)</h2>
+    <h2 class="mt-card-title">菜单树 ({{ allMenus().length }} 项)</h2>
     @if (menusQ.isPending()) {
     <app-page-loading />
     } @else if (rows().length === 0) {
-    <app-empty-state title="暂无菜单" descriptionText="点击右上「新建菜单」开始" />
+    <app-empty-state title="暂无菜单" descriptionText="点击右上“新建菜单”开始" />
     } @else {
     <div class="mt-table-wrap">
       <table mat-table [dataSource]="rows()">

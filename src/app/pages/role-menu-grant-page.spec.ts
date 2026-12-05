@@ -1,18 +1,24 @@
-// M00.F04 — 角色 ↔ 菜单授权页五项收口。移植 react tests/integration/role-menu-grant.test.tsx。
-// 隔离纪律同 react T10-R1②：beforeEach 真 API 造 TEST- 前缀临时角色，并把 acme
-// admin 的种子授权集灌进临时角色（只写 TEST- 行），驱动授权页；afterEach 按前缀
-// DELETE 清扫本租户全部 TEST- 角色（role 删除级联清 sys_role_menu）。种子行零触碰。
-// angular builder 双跑指纹（见 user-list-page.spec.ts 头注）：TEST- 行承载 +
-// 每遍 globalSetup TRUNCATE 重灌自愈，双跑互不污染。
-// it() 标题不带功能 ID 字面（fnReporter 泄漏禁令）；锚由页面 data-fn 属性承载。
-// 与 react 断言的偏差：保存按钮文案用 textContent?.trim() 比对——prettier 会把
-// 按钮内插值拆成多行（模板空白进 textContent），react JSX 单行无此问题。
+// M00.F04 — 角色菜单授权页（REQ-2026-038 T5 批 14/19/20/15 镜像重写）。
+// 移植 react tests/integration/role-menu-grant.test.tsx：页头描述 = 角色 角色名（代码）；
+// 页内应用下拉移除、授权摘要卡片删除；数据源 = 头部应用切换器选中项（单应用菜单树）；
+// 树形渲染（depth 断言）；save() 唯一 toast。
+// 隔离纪律同前：beforeEach 真 API 造 TEST- 前缀临时角色，把 acme admin 种子授权集
+// 灌进临时角色（只写 TEST- 行），afterEach 按前缀 DELETE 清扫。
+// angular 适配（与 react 断言的偏差）：
+//   1. SelectionStoreService 是 root 单例、构造时一次 hydrate——react 每渲染新
+//      Provider，angular 用 beforeEach 显式 setSelectedApp 归位 lab-management，
+//      切应用用例直接调 setSelectedApp（setter 同步落 localStorage，语义同 react 预置）。
+//   2. 保存按钮文案 textContent?.trim() 比对（prettier 模板空白指纹，沿用旧注）。
+//   3. toast 计数用 TestBed.inject(ToastService) 上 vi.spyOn（sonner mock 同构）。
+//   4. it() 标题不带功能 ID 字面（fnReporter 泄漏禁令）；锚由页面 data-fn 承载。
 import { TestBed, type ComponentFixture } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { waitFor } from "@testing-library/dom";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 import { RoleMenuGrantPageComponent } from "./role-menu-grant-page";
+import { ToastService } from "../ui/toast.service";
+import { SelectionStoreService } from "../../state/selection-store.service";
 import {
   TestHostComponent,
   realChainProviders,
@@ -36,6 +42,7 @@ const API = "http://localhost:5101";
 let fixture: ComponentFixture<TestHostComponent>;
 /** beforeEach 造的临时角色 id，本文件用例串行消费。 */
 let testRoleId = "";
+let testRoleCode = "";
 
 async function api(path: string, init?: RequestInit): Promise<Response> {
   return fetch(`${API}${path}`, {
@@ -56,18 +63,19 @@ function seedGrant(): string[] {
 }
 
 /** 真 API 造 TEST- 前缀临时角色（roleCode 带随机尾，避开唯一键与残留行）。 */
-async function createTestRole(): Promise<string> {
+async function createTestRole(): Promise<{ id: string; code: string }> {
+  const code = `${ROLE_CODE_PREFIX}${Math.random().toString(36).slice(2, 10)}`;
   const res = await api(ROLES_PATH, {
     method: "POST",
     body: JSON.stringify({
       clientId: APP_CODE,
-      roleCode: `${ROLE_CODE_PREFIX}${Math.random().toString(36).slice(2, 10)}`,
+      roleCode: code,
       roleName: "授权页临时角色",
     }),
   });
   expect(res.ok, `create TEST- role via ${ROLES_PATH}`).toBeTruthy();
   const body = (await res.json()) as { id: string };
-  return body.id;
+  return { id: body.id, code };
 }
 
 /** 按前缀清扫本租户全部 TEST- 角色（幂等；连上次失败遗留的一并清）。 */
@@ -107,6 +115,13 @@ async function renderGrant(): Promise<void> {
       },
     ]),
   });
+  // SelectionStore 是 root 单例（构造时一次 hydrate，跨用例残留）——每次渲染前
+  // 显式归位当前应用（configureTestingModule 之后 inject 是本仓既定姿势），
+  // 语义等价 react 每渲染新 SelectionProvider 的默认 lab-management
+  TestBed.inject(SelectionStoreService).setSelectedApp({
+    id: APP_CODE,
+    name: "建筑工程实验室管理系统",
+  });
   fixture = TestBed.createComponent(TestHostComponent);
   await TestBed.inject(Router).navigateByUrl(url);
   await settle(fixture);
@@ -118,12 +133,14 @@ function fnButton(dataFn: string): HTMLButtonElement | undefined {
   );
 }
 
-async function waitGrantRows(): Promise<HTMLElement[]> {
+async function waitGrantRows(
+  count = menusByAppCode(APP_CODE).length,
+): Promise<HTMLElement[]> {
   await waitFor(
     () => {
       fixture.detectChanges();
       expect(document.querySelectorAll('[data-testid="menu-grant-row"]').length).toBe(
-        SEED.menus.length,
+        count,
       );
     },
     { timeout: 30_000 },
@@ -134,7 +151,9 @@ async function waitGrantRows(): Promise<HTMLElement[]> {
 beforeEach(async () => {
   localStorage.clear();
   installRealChain();
-  testRoleId = await createTestRole();
+  const created = await createTestRole();
+  testRoleId = created.id;
+  testRoleCode = created.code;
   // 把 acme admin 的种子授权集灌进临时角色（只写 TEST- 行）：初始勾选数断言
   // 继续锚种子契约值（acmeAdminGrantCount），而状态承载不借种子角色
   await putGrant(testRoleId, seedGrant());
@@ -145,12 +164,81 @@ afterEach(async () => {
 });
 
 describe("角色菜单授权页", () => {
-  it("渲染多 app 分组菜单行，保存按钮挂授权保存锚", async () => {
+  // 镜像 nextjs 批 14：描述 = 角色 角色名（代码）；不出 roleId 前缀与租户段
+  it("页头描述显示 角色名（roleCode），不出 roleId 与租户段", async () => {
     await renderGrant();
     await waitGrantRows();
-    const save = fnButton("M00.F04.I03");
-    expect(save).toBeTruthy();
-    expect(save!.getAttribute("data-fn")).toBe("M00.F04.I03");
+    fixture.detectChanges();
+    const body = document.body.textContent ?? "";
+    expect(body).toContain("授权页临时角色");
+    expect(body).toMatch(new RegExp(`（${testRoleCode}）`));
+    expect(body).not.toContain(testRoleId.slice(0, 8));
+    expect(body).not.toContain("ACME Corp");
+  }, 40_000);
+
+  // 镜像 nextjs 批 19/20：页内应用下拉移除、摘要卡片删除；只显示当前应用的菜单
+  it("只显示当前应用的菜单，无授权摘要卡片", async () => {
+    await renderGrant();
+    const rows = await waitGrantRows();
+    expect(rows).toHaveLength(menusByAppCode(APP_CODE).length);
+    expect(document.querySelector('[data-testid="role-grant-app-select"]')).toBeNull();
+    expect(document.body.textContent).not.toContain("当前授权摘要");
+  }, 40_000);
+
+  // 镜像 nextjs 批 15：菜单树形显示——父在前、子缩进（data-depth）
+  it("菜单按树形渲染：顶级 depth 0，子菜单 depth 1 且排其父之后", async () => {
+    await renderGrant();
+    const rows = await waitGrantRows();
+    expect(rows[0]!.getAttribute("data-depth")).toBe("0");
+    const childIdx = rows.findIndex((r) => r.getAttribute("data-depth") === "1");
+    expect(childIdx).toBeGreaterThan(0);
+    let parentIdx = -1;
+    for (let i = 0; i < childIdx; i++) {
+      if (rows[i]!.getAttribute("data-depth") === "0") parentIdx = i;
+    }
+    expect(parentIdx).toBeGreaterThan(-1);
+    expect(parentIdx).toBeLessThan(childIdx);
+  }, 40_000);
+
+  // 镜像 nextjs 批 20：头部应用切换器选中项即数据源——切到 erp 后行即 erp 菜单
+  it("跟随头部应用切换器：选中 ERP 时显示 ERP 菜单", async () => {
+    await renderGrant();
+    TestBed.inject(SelectionStoreService).setSelectedApp({
+      id: "erp",
+      name: "企业资源计划系统",
+    });
+    const rows = await waitGrantRows(menusByAppCode("erp").length);
+    expect(rows).toHaveLength(menusByAppCode("erp").length);
+    // erp 菜单不得混入 lab-management 的行（种子 lab 独有菜单抽锚）
+    const labOnly = menusByAppCode(APP_CODE).find(
+      (m) => !menusByAppCode("erp").some((e) => e.id === m.id),
+    )!;
+    expect(document.body.textContent).not.toContain(labOnly.title);
+  }, 40_000);
+
+  // 已授权勾选保持：checkbox 状态反映真授权集。种子 acme admin 授权 = lab 全部、
+  // erp 0 项——「勾选+不勾」同屏在 lab 页面天然不存在，故本用例对 TEST- 角色
+  // 第二次 PUT 只授 1 项（仍只写 TEST- 行），再断言勾选/不勾各一。
+  it("已授权菜单 checkbox 勾选，未授权菜单不勾", async () => {
+    const labMenus = menusByAppCode(APP_CODE);
+    const onlyGranted = labMenus[0]!;
+    await putGrant(testRoleId, [onlyGranted.id]);
+    await renderGrant();
+    const rows = await waitGrantRows();
+    const checkedRow = rows.find(
+      (r) => r.getAttribute("data-menu-id") === onlyGranted.id,
+    );
+    const uncheckedRow = rows.find(
+      (r) => r.getAttribute("data-menu-id") === labMenus[1]!.id,
+    );
+    expect(checkedRow).toBeTruthy();
+    expect(uncheckedRow).toBeTruthy();
+    expect(
+      (checkedRow!.querySelector('input[type="checkbox"]') as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(
+      (uncheckedRow!.querySelector('input[type="checkbox"]') as HTMLInputElement).checked,
+    ).toBe(false);
   }, 40_000);
 
   it("清空按钮挂授权清空锚", async () => {
@@ -187,13 +275,44 @@ describe("角色菜单授权页", () => {
     );
   }, 40_000);
 
-  it("勾选未授权菜单后保存：真 PUT 落库（读回验证，TEST- 行承载）", async () => {
+  // 终审 Important 钉面：保存成功 toast 恰 1 次——mutation 面无 toast，
+  // save() 是唯一 toast 面（双份=手动 mutation 残留旧 toast）
+  it("保存成功后成功 toast 恰好弹一次「菜单授权已保存」", async () => {
     await renderGrant();
+    await waitGrantRows();
+    const toast = TestBed.inject(ToastService);
+    const successSpy = vi.spyOn(toast, "success");
+    const save = fnButton("M00.F04.I03")!;
+    await waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(save.textContent?.trim()).toBe(`保存 (${acmeAdminGrantCount()})`);
+      },
+      { timeout: 10_000 },
+    );
+    save.click();
+    await waitFor(
+      () => {
+        expect(successSpy).toHaveBeenCalledWith("菜单授权已保存");
+      },
+      { timeout: 10_000 },
+    );
+    expect(successSpy.mock.calls.filter((c) => c[0] === "菜单授权已保存")).toHaveLength(
+      1,
+    );
+  }, 40_000);
+
+  it("勾选未授权菜单后保存：真 PUT 落库（读回验证，TEST- 行承载）", async () => {
+    // 目标：erp 下一个不在预灌授权集里的菜单——切换器选中 erp 后行即 erp 菜单
     const grant = seedGrant();
-    // 目标：erp 下一个不在预灌授权集里的菜单
     const target = menusByAppCode("erp").find((m) => !grant.includes(m.id));
     expect(target).toBeTruthy();
-    await waitGrantRows();
+    await renderGrant();
+    TestBed.inject(SelectionStoreService).setSelectedApp({
+      id: "erp",
+      name: "企业资源计划系统",
+    });
+    const rows = await waitGrantRows(menusByAppCode("erp").length);
     const save = fnButton("M00.F04.I03")!;
     await waitFor(
       () => {
@@ -202,21 +321,8 @@ describe("角色菜单授权页", () => {
       },
       { timeout: 10_000 },
     );
-    // 行内按 title 定位不行——种子三个 app 各有一个同名「仪表盘」。
-    // 先把 DOM 走到目标 app 的 Card 内再找行，Card 内 title 唯一。
-    const erpTitle = [...document.querySelectorAll("*")].find(
-      (el) => el.children.length === 0 && el.textContent?.trim() === "(erp)",
-    );
-    expect(erpTitle, "(erp) 分组标题").toBeTruthy();
-    let card: Element | null = erpTitle!;
-    while (card && !card.querySelector('[data-testid="menu-grant-row"]')) {
-      card = card.parentElement;
-    }
-    expect(card).toBeTruthy();
-    const row = [
-      ...card!.querySelectorAll<HTMLElement>('[data-testid="menu-grant-row"]'),
-    ].find((r) => r.textContent?.includes(target!.title));
-    expect(row, `erp 卡内 ${target!.title} 行`).toBeTruthy();
+    const row = rows.find((r) => r.getAttribute("data-menu-id") === target!.id)!;
+    expect(row).toBeTruthy();
     const checkbox = row!.querySelector<HTMLInputElement>('input[type="checkbox"]');
     expect(checkbox).toBeTruthy();
     checkbox!.click();

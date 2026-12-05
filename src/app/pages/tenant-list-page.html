@@ -1,5 +1,5 @@
 <div class="tl-page">
-  <app-page-header [title]="'租户管理'" [descriptionText]="descriptionText()">
+  <app-page-header [title]="'租户维护'" [descriptionText]="descriptionText()">
     <button
       mat-flat-button
       color="primary"
@@ -29,7 +29,7 @@
           </td>
         </ng-container>
         <ng-container matColumnDef="tenantKey">
-          <th mat-header-cell *matHeaderCellDef>Code</th>
+          <th mat-header-cell *matHeaderCellDef>代码</th>
           <td mat-cell *matCellDef="let t" class="tl-key">{{ t.tenantKey }}</td>
         </ng-container>
         <ng-container matColumnDef="name">

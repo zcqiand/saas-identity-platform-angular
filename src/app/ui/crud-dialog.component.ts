@@ -26,9 +26,11 @@ export interface FieldDef {
   required?: boolean;
   hint?: string;
   placeholder?: string;
-  type?: "text" | "number" | "textarea" | "select" | "checkbox";
+  type?: "text" | "number" | "textarea" | "select" | "checkbox" | "password";
   options?: Array<{ value: string; label: string }>;
   defaultValue?: FieldValue;
+  /** 禁用控件（编辑态身份字段 tenantKey/code 不可改；REQ-2026-038 T5 镜像 react FieldDef） */
+  disabled?: boolean;
 }
 
 export interface CrudDialogData {
@@ -66,6 +68,7 @@ export interface CrudDialogData {
               <mat-checkbox
                 [ngModel]="value(f)"
                 (ngModelChange)="setField(f.name, $event)"
+                [disabled]="f.disabled ?? false"
                 [attr.data-testid]="'crud-field-' + f.name"
               >
                 {{ f.label }}
@@ -89,6 +92,7 @@ export interface CrudDialogData {
                       (ngModelChange)="setField(f.name, $event)"
                       [placeholder]="f.placeholder ?? ''"
                       rows="3"
+                      [disabled]="f.disabled ?? false"
                       [attr.data-testid]="'crud-field-' + f.name"
                     ></textarea>
                   }
@@ -96,6 +100,7 @@ export interface CrudDialogData {
                     <mat-select
                       [ngModel]="value(f)"
                       (ngModelChange)="setField(f.name, $event)"
+                      [disabled]="f.disabled ?? false"
                       [attr.data-testid]="'crud-field-' + f.name"
                     >
                       @for (o of f.options ?? []; track o.value) {
@@ -106,10 +111,17 @@ export interface CrudDialogData {
                   @default {
                     <input
                       matInput
-                      [type]="f.type === 'number' ? 'number' : 'text'"
+                      [type]="
+                        f.type === 'number'
+                          ? 'number'
+                          : f.type === 'password'
+                            ? 'password'
+                            : 'text'
+                      "
                       [ngModel]="value(f)"
                       (ngModelChange)="setField(f.name, $event)"
                       [placeholder]="f.placeholder ?? ''"
+                      [disabled]="f.disabled ?? false"
                       [attr.data-testid]="'crud-field-' + f.name"
                     />
                   }

@@ -71,3 +71,26 @@ describe("M02.F01 角色权限（tenant-scoped）", () => {
     expect(grantLink).toBeTruthy();
   });
 });
+
+// —— 镜像 react tests/integration/role-list.test.tsx 批 24 文案（REQ-2026-038 T5）——
+describe("租户角色 文案收敛", () => {
+  it("页标题显示 租户角色，不再叫 角色权限", async () => {
+    await renderRoles(SEED.tenants[0].id);
+    await waitRoleRows(2);
+    fixture.detectChanges();
+    const title = document.querySelector("h1.ph-title");
+    expect(title?.textContent).toBe("租户角色");
+    expect(document.body.textContent).not.toContain("角色权限");
+  });
+
+  it("角色表表头显示 代码，不显示 Code", async () => {
+    await renderRoles(SEED.tenants[0].id);
+    await waitRoleRows(2);
+    fixture.detectChanges();
+    const headers = [...document.querySelectorAll("th[mat-header-cell]")].map((h) =>
+      h.textContent?.trim(),
+    );
+    expect(headers).toContain("代码");
+    expect(document.body.textContent).not.toContain("Code");
+  });
+});

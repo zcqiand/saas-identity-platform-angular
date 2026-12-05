@@ -116,3 +116,28 @@ describe("M00.F05 租户应用", () => {
     );
   }, 30_000);
 });
+
+// —— 镜像 react tests/integration/tenant-applications-list.test.tsx 批 24 文案
+// （REQ-2026-038 T5：界面去英文 Client ID→客户端 ID；卡片标题收敛）——
+describe("租户应用 文案收敛", () => {
+  it("卡片标题为 租户应用列表，不再叫 应用订阅列表", async () => {
+    await renderApps();
+    await waitAppRows(1);
+    fixture.detectChanges();
+    const cardTitle = document.querySelector(".ta-card-title");
+    expect(cardTitle?.textContent?.trim()).toContain("租户应用列表");
+    expect(document.body.textContent).not.toContain("应用订阅列表");
+    expect(document.body.textContent).not.toContain("订阅列表");
+  });
+
+  it("表头列序 客户端ID→应用名称→状态→到期时间→操作，不显示 Client ID", async () => {
+    await renderApps();
+    await waitAppRows(1);
+    fixture.detectChanges();
+    const headers = [...document.querySelectorAll("th[mat-header-cell]")].map((h) =>
+      h.textContent?.trim(),
+    );
+    expect(headers).toEqual(["客户端 ID", "应用名称", "状态", "到期时间", "操作"]);
+    expect(document.body.textContent).not.toContain("Client ID");
+  });
+});
