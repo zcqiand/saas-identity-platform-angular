@@ -1,98 +1,17 @@
 {
   "schema": 1,
-  "approved": false,
-  "base_sha": "10cc2acc5d025d41",
-  "summary": "镜像家族 shared 树 M/F 级骨架（saas-identity-platform-shared 同源；I 级子项留待首个需求逐片镜像登记）",
   "mirror": true,
+  "approved": false,
+  "base_sha": "6b78b152a39ae8e4",
+  "summary": "M01.F05 平台用户管理镜像登记·第二段（REQ-2026-038 §4：F05 子项表段；第一段 F 表行已落地，令牌一写一焚拆段重开）",
   "changes": [
     {
-      "id": "M00",
+      "id": "M01.F05.I01",
       "action": "新增",
-      "name": "租户管理",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M04",
-      "action": "新增",
-      "name": "应用管理",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M00.F01",
-      "action": "新增",
-      "name": "租户维护",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M00.F02",
-      "action": "新增",
-      "name": "租户成员",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M00.F03",
-      "action": "新增",
-      "name": "租户角色",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M00.F04",
-      "action": "新增",
-      "name": "角色权限",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M00.F05",
-      "action": "新增",
-      "name": "租户应用",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M01.F02",
-      "action": "新增",
-      "name": "角色成员",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M01.F03",
-      "action": "新增",
-      "name": "租户成员",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M01.F04",
-      "action": "新增",
-      "name": "SSO 登录",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M04.F01",
-      "action": "新增",
-      "name": "应用维护",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M04.F02",
-      "action": "新增",
-      "name": "应用启用/停用",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M04.F03",
-      "action": "新增",
-      "name": "身份认证",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
-    },
-    {
-      "id": "M04.F04",
-      "action": "新增",
-      "name": "菜单管理",
-      "reason": "REQ-2026-027-angular-frontend-skeleton"
+      "name": "用户列表（平台级）",
+      "reason": "REQ-2026-038 §4 mirror：镜像 shared 树 M01.F05.I01 行（免批三类：镜像 shared 登记）"
     }
   ],
-  "sync_files": [
-    "docs/requirements/REQ-2026-027-angular-frontend-skeleton.md",
-    "docs/functions/function-tree.md"
-  ],
-  "applied_at": "2026-10-31T08:45:42+0800"
+  "sync_files": [],
+  "applied_at": "2026-12-05T21:21:39+0800"
 }
