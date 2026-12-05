@@ -10,6 +10,8 @@ export * from './adminClientsListClientsParams';
 export * from './adminClientsSetClientStatusBody';
 export * from './adminTenantsListTenants200';
 export * from './adminTenantsListTenantsParams';
+export * from './adminUsersListSysUsers200';
+export * from './adminUsersListSysUsersParams';
 export * from './authorizeCodeRequest';
 export * from './authorizeCodeRequestResponseType';
 export * from './clientMenusMoveSysMenuBody';

@@ -15,7 +15,7 @@ export interface CreateSysUserRequest {
    * @minLength 8
    * @maxLength 256
    */
-  password: string;
+  password?: string;
   email?: string;
   mobile?: string;
 }
