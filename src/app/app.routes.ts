@@ -3,6 +3,7 @@
 import { Routes } from "@angular/router";
 import { AppShell } from "./app-shell/app-shell";
 import { authGuard } from "./auth.guard";
+import { AdminUsersPageComponent } from "./pages/admin-users-page";
 import { AppListPageComponent } from "./pages/app-list-page";
 import { LoginPageComponent } from "./pages/login-page";
 import { MenuTreePageComponent } from "./pages/menu-tree-page";
@@ -22,6 +23,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
     component: AppShell,
     children: [
+      // M01.F05 平台用户管理（REQ-2026-038 §4，2026-11-07 人裁）——只读列表页
+      { path: "admin/users", component: AdminUsersPageComponent },
       { path: "tenants", component: TenantListPageComponent },
       { path: "tenants/:tenantId/members", component: UserListPageComponent },
       { path: "tenants/:tenantId/roles", component: RoleListPageComponent },

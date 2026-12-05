@@ -1,0 +1,62 @@
+<div class="au-page" data-fn="M01.F05.I01">
+  <app-page-header
+    [title]="'用户管理'"
+    [descriptionText]="
+      '全平台用户（sys_user）只读视图：按用户名或邮箱模糊搜索。用户在各租户内的成员关系与角色在租户成员域维护。'
+    "
+  />
+
+  <section class="au-card">
+    <div class="au-card-head">
+      <h2 class="au-card-title">用户列表 ({{ users().length }})</h2>
+      <div class="au-toolbar">
+        <input
+          class="au-search"
+          data-testid="admin-users-search"
+          placeholder="输入用户名或邮箱搜索"
+          [value]="searchInput()"
+          (input)="onSearchInput($event)"
+          (keydown)="onSearchKeydown($event)"
+        />
+        <button
+          mat-stroked-button
+          data-testid="admin-users-search-btn"
+          (click)="onSearch()"
+        >
+          搜索
+        </button>
+      </div>
+    </div>
+    @if (list.isPending()) {
+    <app-page-loading />
+    } @else if (users().length === 0) {
+    <app-empty-state
+      title="没有匹配的用户"
+      descriptionText="换个用户名或邮箱关键词试试"
+    />
+    } @else {
+    <div class="au-table-wrap">
+      <table mat-table [dataSource]="users()">
+        <ng-container matColumnDef="username">
+          <th mat-header-cell *matHeaderCellDef>用户名</th>
+          <td mat-cell *matCellDef="let u" class="au-name">{{ u.username }}</td>
+        </ng-container>
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef>邮箱</th>
+          <td mat-cell *matCellDef="let u" class="au-email">{{ u.email ?? "—" }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>状态</th>
+          <td mat-cell *matCellDef="let u"><app-status-badge [status]="u.status" /></td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          data-testid="admin-user-row"
+        ></tr>
+      </table>
+    </div>
+    }
+  </section>
+</div>

@@ -1,7 +1,9 @@
 // 侧边栏导航数据源 — 移植自 saas-identity-platform-react/src/components/app/nav-items.tsx
-// （REQ-2026-029）。唯一锚点是 saas-identity-platform-shared/docs/functions/function-tree.md
+// （REQ-2026-029；M01.F05 项镜像 react 425c06d，REQ-2026-038 §4，2026-11-07 人裁）。
+// 唯一锚点是 saas-identity-platform-shared/docs/functions/function-tree.md
 // 的模块总览；fnId = 权限点（一个子项 = 一个权限点），页面挂 data-fn 用，改动须同 commit 评审。
-// M01 用户管理：whoami 已接线顶栏徽标（app-shell），无独立控制台路由，不进 nav；
+// M01.F05 平台用户管理：/admin/users 只读列表，组放租户管理前；
+// M01 其余（whoami/SSO 视图）无控制台路由，不进 nav；
 // M00.F04 角色权限挂角色下钻路由（/roles/:rid/menus），非 nav 直达页。
 // 差异：react 用 lucide 图标节点，angular 侧不渲染图标（纯文字导航）。
 
@@ -15,6 +17,13 @@ export interface NavItem {
 
 export function buildNavItems(tenantForNav: string): NavItem[] {
   return [
+    // M01.F05 平台用户管理（REQ-2026-038 §4：用户管理组放租户管理前）
+    {
+      to: "/admin/users",
+      label: "用户管理",
+      group: "用户管理",
+      fnId: "M01.F05.I01",
+    },
     // M00 租户管理（模块）
     {
       to: "/tenants",
