@@ -65,3 +65,16 @@ export function buildNavItems(tenantForNav: string): NavItem[] {
     },
   ];
 }
+
+// 面包屑段名公共映射（REQ-2026-038 T4 镜像 react nav-items.tsx 同名导出）：
+// 从 nav 菜单定义推导——末段非参数段才有标签，标签与侧边栏二级菜单同源
+// （2026-11-04 人工测试反馈：面包屑裸段名回潮防线）。admin 段不在 nav 定义里
+// → 无标签，裸段字面渲染（react 同款，人裁遗留镜像）。
+export const PATH_SEGMENT_LABELS: Record<string, string> = Object.fromEntries(
+  buildNavItems(":tenantId")
+    .map((item) => {
+      const seg = item.to.split("/").filter(Boolean).pop() ?? "";
+      return seg && !seg.includes(":") ? [seg, item.label] : null;
+    })
+    .filter((x): x is [string, string] => x !== null),
+);

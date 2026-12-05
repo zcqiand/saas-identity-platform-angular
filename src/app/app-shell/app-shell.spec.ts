@@ -51,6 +51,10 @@ async function renderShellAt(path: string): Promise<void> {
             path: "tenants/:tenantId/applications",
             component: ApplicationsPageStubComponent,
           },
+          {
+            path: "tenants/:tenantId/roles/:roleId/menus",
+            component: MembersPageStubComponent,
+          },
         ],
       },
     ]),
@@ -107,39 +111,59 @@ describe("sidebar 选中态唯一性回归", () => {
   });
 });
 
-// 面包屑 label map 防回潮（2026-09-21 终审 I-1/M-a）：路由段已从 users/applications
-// 改齐为 members/clients，SUB_PATH_LABEL 按段字面建键——键名漂移就会把裸段字面
-// （members/clients）直接渲染进面包屑。这里的断言锁住「段 → 中文 label」映射。
-describe("面包屑 label map 防回潮", () => {
-  it("租户工作区成员页面包屑含「用户」，不含裸 members 段", async () => {
-    await renderShellAt(`/tenants/${SEED.tenants[0].id}/members`);
+// 面包屑（REQ-2026-038 T4 镜像 react breadcrumb.test.tsx）：段名映射 = nav 菜单
+// 公共源 PATH_SEGMENT_LABELS（nav-items 导出推导）；跳段规则同 nextjs——tenants 段、
+// tenants 后参数段、clients 后参数段不出现；批 14：角色下钻只要 首页 > 租户角色
+// （roleId 与 menus 段都不出现）。面包屑不含租户名——直接 首页 > 一级菜单 > 二级菜单。
+// 人裁遗留镜像：admin 段无菜单标签 → 裸段字面渲染（react 同款，另批人裁）。
+describe("AppShell 面包屑", () => {
+  async function waitNav(): Promise<HTMLElement> {
     await waitShellReady();
     fixture.detectChanges();
     const nav = document.querySelector('nav[aria-label="breadcrumb"]');
     expect(nav, "breadcrumb nav").toBeTruthy();
-    expect(nav!.textContent).toContain("用户");
-    expect(nav!.textContent).not.toContain("members");
+    return nav as HTMLElement;
+  }
+
+  // 2026-11-04 人工测试反馈（第二批）：面包屑不含租户名——直接 首页 > 一级菜单 > 二级菜单
+  it("members 页显示 首页 > 租户成员，不出租户名与裸段名", async () => {
+    await renderShellAt(`/tenants/${SEED.tenants[0].id}/members`);
+    const nav = await waitNav();
+    expect(nav.textContent).toContain("首页");
+    expect(nav.textContent).toContain("租户成员");
+    expect(nav.textContent).not.toMatch(/members/);
+    expect(nav.textContent).not.toContain("ACME Corp");
   });
 
-  it("租户工作区应用页面包屑含「应用」，不含裸 applications 段", async () => {
+  // 2026-11-04 人工测试反馈：应用 → 租户应用；标签与侧边栏二级菜单同源（公共映射）
+  it("applications 页显示 首页 > 租户应用（与侧边栏菜单同源）", async () => {
     await renderShellAt(`/tenants/${SEED.tenants[0].id}/applications`);
-    await waitShellReady();
-    fixture.detectChanges();
-    const nav = document.querySelector('nav[aria-label="breadcrumb"]');
-    expect(nav).toBeTruthy();
-    expect(nav!.textContent).toContain("应用");
-    expect(nav!.textContent).not.toContain("applications");
+    const nav = await waitNav();
+    expect(nav.textContent).toContain("首页");
+    expect(nav.textContent!.trim().endsWith("租户应用")).toBe(true);
+    expect(nav.textContent).not.toContain("ACME Corp");
   });
 
-  it("菜单树路由面包屑翻齐 admin/clients/menus 三段", async () => {
+  // 2026-11-04 人工测试反馈（批 14）：角色下钻页只要 首页 > 租户角色
+  // （roleId 参数段与 菜单管理 都不出现）
+  it("角色下钻页只要 首页 > 租户角色，不出 roleId 与 菜单管理", async () => {
+    await renderShellAt(`/tenants/${SEED.tenants[0].id}/roles/abc123/menus`);
+    const nav = await waitNav();
+    expect(nav.textContent).toContain("首页");
+    expect(nav.textContent).toContain("租户角色");
+    expect(nav.textContent).not.toContain("abc123");
+    expect(nav.textContent).not.toContain("菜单管理");
+  });
+
+  it("菜单树路由翻齐 首页 > admin(裸段遗留) > 应用维护 > 菜单管理", async () => {
     await renderShellAt("/admin/clients/lab-management/menus");
-    await waitShellReady();
-    fixture.detectChanges();
-    const nav = document.querySelector('nav[aria-label="breadcrumb"]');
-    expect(nav).toBeTruthy();
-    expect(nav!.textContent).toContain("平台管理");
-    expect(nav!.textContent).toContain("应用");
-    expect(nav!.textContent).toContain("菜单");
+    const nav = await waitNav();
+    expect(nav.textContent).toContain("首页");
+    expect(nav.textContent).toContain("应用维护");
+    expect(nav.textContent).toContain("菜单管理");
+    expect(nav.textContent).not.toContain("lab-management");
+    // 人裁遗留（镜像 as-is）：admin 段无菜单级标签，裸段字面渲染（react 同款）
+    expect(nav.textContent).toContain("admin");
   });
 });
 
