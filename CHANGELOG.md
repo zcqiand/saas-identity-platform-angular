@@ -4,6 +4,35 @@
 
 ## [Unreleased]
 
+### WDG 可直修批（2026-12-06，web-design-guidelines 审计五缺陷 TDD 修复）
+
+- fix(role-list 空态)：`roles().length === 0` 时渲染 EmptyState
+  「还没有角色 / 新建第一个角色以分配权限」——正源 nextjs roles/page.tsx:119
+  本有，angular 缺失只渲染空表头（镜像缺口收敛）。
+- fix(app-list 启停防连点)：`switchingId` signal in-flight 守卫 + 按钮
+  `[disabled]`——请求进行中连点不重复发请求。**同款缺口在 nextjs
+  admin/clients page.tsx:149/222 与 react/vue 侧未修**（正源不单方面改，
+  同步清单报人裁）。
+- fix(crud-dialog required 校验)：模板包 `<form (ngSubmit)>` + 提交钮
+  `type="submit"` + 字段挂 `[required]`/`[name]`——原生约束校验拦空 required
+  提交（弹窗不关、值不上抛、浏览器侧自动聚焦首错字段）。正源
+  nextjs crud-dialog.tsx:178 本是原生 form 形状，angular 旧形状无校验。
+  新增 `src/app/ui/crud-dialog.spec.ts`；jsdom 不模拟提交聚焦行为，
+  activeElement 不锚（注记在 spec）。
+- fix(行级键盘路径)：tenant-list 选区行与 role-menu-grant 授权行补
+  `tabindex="0"` + `(keydown.enter)`/`(keydown.space)`（space preventDefault
+  防滚动）；授权 checkbox 挂 `[attr.aria-label]=菜单名`（读屏不再裸报「复选框」）。
+- fix(admin-users 搜索框可访问性)：`aria-label="搜索"` +
+  `autocomplete="off"` + `spellcheck="false"` + `name="query"`。
+- 红先：8 新用例红证实录（4 failed|31 passed + 4 failed|16 passed，2026-12-06
+  13:54/13:55）；修复后六 spec 55/55 绿，全量门 L0-L5 exit 0（途中 L2
+  prefer-const 一轮 --fix 级修正）。angular 栈不在 phase_paths 映射不入红
+  ——映射补录仍挂账人裁。
+- 同步清单（WDG 审计余量，另批人裁/回放）：nextjs/react/vue ①toggle
+  防连点同款缺口 ②`lang="en"` 入口 html（界面中文）③列表筛选/分页/树展开
+  态不入 URL ④`expireTime.slice(0,10)` 手写日期格式 ⑤入口缺 theme-color
+  meta ⑥占位符不以 … 结尾。
+
 ### 页面单标题批（2026-12-06 人裁镜像，正源 nextjs e4ff544）
 
 - refactor(三页租户上下文复述副标题退役)：role-list / user-list /

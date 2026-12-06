@@ -13,6 +13,10 @@
         <input
           class="au-search"
           data-testid="admin-users-search"
+          aria-label="搜索"
+          autocomplete="off"
+          spellcheck="false"
+          name="query"
           placeholder="输入用户名或邮箱搜索"
           [value]="searchInput()"
           (input)="onSearchInput($event)"

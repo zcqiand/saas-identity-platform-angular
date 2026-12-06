@@ -18,6 +18,7 @@ import type {
   UpdateSysRoleRequest,
 } from "../../api/endpoints/model";
 import { toApiError } from "../../api/api-error";
+import { EmptyStateComponent } from "../ui/empty-state.component";
 import { PageHeaderComponent } from "../ui/page-header.component";
 import { PageLoadingComponent } from "../ui/page-loading.component";
 import { ToastService } from "../ui/toast.service";
@@ -42,6 +43,7 @@ const EDIT_FIELDS: FieldDef[] = FIELDS.filter((f) => f.name !== "roleCode");
     RouterLink,
     PageHeaderComponent,
     PageLoadingComponent,
+    EmptyStateComponent,
   ],
   templateUrl: "./role-list-page.html",
   styles: [

@@ -70,7 +70,10 @@
           [class.selected]="row.id === selectedId()"
           data-testid="tenant-row"
           [attr.data-selected]="row.id === selectedId() ? 'true' : 'false'"
+          tabindex="0"
           (click)="selectTenant(row)"
+          (keydown.enter)="selectTenant(row)"
+          (keydown.space)="$event.preventDefault(); selectTenant(row)"
         ></tr>
       </table>
     </div>

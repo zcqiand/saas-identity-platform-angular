@@ -33,6 +33,7 @@
           <td mat-cell *matCellDef="let m">
             <input
               type="checkbox"
+              [attr.aria-label]="m.title"
               [checked]="granted().has(m.id)"
               (change)="toggle(m.id)"
               (click)="$event.stopPropagation()"
@@ -70,7 +71,10 @@
           data-testid="menu-grant-row"
           [attr.data-depth]="row.depth"
           [attr.data-menu-id]="row.id"
+          tabindex="0"
           (click)="toggle(row.id)"
+          (keydown.enter)="toggle(row.id)"
+          (keydown.space)="$event.preventDefault(); toggle(row.id)"
         ></tr>
       </table>
     </div>

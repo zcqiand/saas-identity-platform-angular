@@ -4,7 +4,7 @@
 import { TestBed, type ComponentFixture } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { waitFor } from "@testing-library/dom";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 import { RoleListPageComponent } from "./role-list-page";
 import {
@@ -16,6 +16,7 @@ import {
   installRealChain,
   SEED,
   acmeRoleIdByCode,
+  testToken,
 } from "../../../tests/helpers/real-chain";
 
 let fixture: ComponentFixture<TestHostComponent>;
@@ -101,4 +102,54 @@ describe("租户角色 文案收敛", () => {
     fixture.detectChanges();
     expect(/的角色矩阵/.test(document.body.textContent ?? "")).toBe(false);
   });
+});
+
+// —— WDG 2026-12-06 直修批：空态——正源 nextjs roles/page.tsx:119 同款
+// EmptyState「还没有角色 / 新建第一个角色以分配权限」；angular 缺失只渲染空表头。
+describe("角色列表空态", () => {
+  const API = "http://localhost:5101/api/v1";
+  let createdTenantId = "";
+
+  async function api(path: string, init?: RequestInit): Promise<Response> {
+    return fetch(`${API}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${testToken()}`,
+        ...init?.headers,
+      },
+    });
+  }
+
+  afterEach(async () => {
+    if (!createdTenantId) return;
+    try {
+      await api(`/admin/tenants/${createdTenantId}`, { method: "DELETE" });
+    } catch {
+      /* 清扫失败不遮蔽断言 */
+    }
+    createdTenantId = "";
+  });
+
+  it("无角色租户渲染 EmptyState 而非空表头（还没有角色）", async () => {
+    const key = `wdg-empty-${Math.random().toString(36).slice(2, 8)}`;
+    const res = await api("/admin/tenants", {
+      method: "POST",
+      body: JSON.stringify({ tenantKey: key, name: `空角色租户 ${key}` }),
+    });
+    expect(res.ok, "create empty tenant fixture").toBeTruthy();
+    createdTenantId = ((await res.json()) as { id: string }).id;
+
+    await renderRoles(createdTenantId);
+    await waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(document.querySelector('[data-testid="empty-state"]')).toBeTruthy();
+      },
+      { timeout: 30_000 },
+    );
+    expect(document.body.textContent).toContain("还没有角色");
+    expect(document.body.textContent).toContain("新建第一个角色以分配权限");
+    expect(document.querySelectorAll('[data-testid="role-row"]').length).toBe(0);
+  }, 40_000);
 });

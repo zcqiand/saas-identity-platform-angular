@@ -131,4 +131,17 @@ describe("平台用户管理页（/admin/users 只读）", () => {
     expect(btnTexts).not.toContain("删除");
     expect(document.body.textContent).not.toContain("password");
   });
+
+  // WDG 2026-12-06 直修批：搜索框可访问性——aria-label（此前仅 placeholder）+
+  // autocomplete="off"（非认证字段防密码管理器触发）+ spellcheck="false"（用户名/邮箱搜索）。
+  it("搜索框挂 aria-label 且关 autocomplete/spellcheck", async () => {
+    await renderAdminUsers();
+    await waitUserRows();
+    const input = document.querySelector<HTMLInputElement>(
+      '[data-testid="admin-users-search"]',
+    )!;
+    expect(input.getAttribute("aria-label")).toBe("搜索");
+    expect(input.getAttribute("autocomplete")).toBe("off");
+    expect(input.getAttribute("spellcheck")).toBe("false");
+  });
 });

@@ -384,3 +384,38 @@ describe("角色菜单授权页", () => {
     );
   }, 60_000);
 });
+
+// —— WDG 2026-12-06 直修批：行级键盘路径 + 授权 checkbox 可辨识——
+// 行点击 toggle 无键盘等价（tabindex 缺失）；checkbox 无关联 label 读屏只报「复选框」。
+describe("授权页键盘路径与可辨识性", () => {
+  it("授权行可聚焦（tabindex=0），Enter 与点击同效切换授权", async () => {
+    await renderGrant();
+    const rows = await waitGrantRows();
+    const target = rows[0]!;
+    expect(target.getAttribute("tabindex")).toBe("0");
+    const before = target.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    const beforeChecked = before.checked;
+    target.focus();
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await waitFor(
+      () => {
+        fixture.detectChanges();
+        const after = target.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+        expect(after.checked).toBe(!beforeChecked);
+      },
+      { timeout: 10_000 },
+    );
+  }, 40_000);
+
+  it("授权 checkbox 挂菜单名 aria-label（读屏可辨识，不裸报「复选框」）", async () => {
+    await renderGrant();
+    const rows = await waitGrantRows();
+    for (const row of rows) {
+      const cb = row.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      expect(cb).toBeTruthy();
+      // 菜单名 = .rg-title 内层 span（外层含展开箭头按钮 ▾/▸ 字符）
+      const title = row.querySelector(".rg-title span:last-of-type")!.textContent!.trim();
+      expect(cb!.getAttribute("aria-label")).toBe(title);
+    }
+  }, 40_000);
+});

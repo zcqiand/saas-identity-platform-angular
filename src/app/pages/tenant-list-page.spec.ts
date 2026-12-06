@@ -242,3 +242,36 @@ describe("租户维护 文案与收敛", () => {
     expect(document.body.textContent).not.toMatch(/\(00000000\)/);
   });
 });
+
+// —— WDG 2026-12-06 直修批：行选区键盘路径——行可聚焦（tabindex）且 Enter/Space
+// 与点击同效（WDG：交互元素需键盘操作路径）。
+describe("行选区键盘路径", () => {
+  function keydown(row: HTMLElement, key: string): void {
+    row.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  }
+
+  it("行可聚焦（tabindex=0），Enter 选中目标行", async () => {
+    await renderTenants();
+    const rows = await waitRows(SEED.tenants.length);
+    const target = rows.find((r) => r.textContent?.includes(SEED.tenants[1].tenantKey))!;
+    expect(target.getAttribute("tabindex")).toBe("0");
+    target.focus();
+    keydown(target, "Enter");
+    await settle(fixture);
+    expect(target.getAttribute("data-selected")).toBe("true");
+    const parsed = JSON.parse(localStorage.getItem("saas.selected.tenant")!) as {
+      id: string;
+    };
+    expect(parsed.id).toBe(SEED.tenants[1].id);
+  });
+
+  it("Space 同效：选中且不触发页面滚动默认行为", async () => {
+    await renderTenants();
+    const rows = await waitRows(SEED.tenants.length);
+    const target = rows.find((r) => r.textContent?.includes(SEED.tenants[1].tenantKey))!;
+    target.focus();
+    keydown(target, " ");
+    await settle(fixture);
+    expect(target.getAttribute("data-selected")).toBe("true");
+  });
+});

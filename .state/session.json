@@ -1,25 +1,21 @@
 {
   "schema": 1,
   "project": "saas-identity-platform-angular",
-  "current_task": "REQ-2026-038 镜像批 angular 回放收官：T1-T5 全落地（f8169c3/9989439+3c465d5/b92c97e/0a144bd/f2420f5，前置 8f3e3a5 orval 刷新），全量 119/119 绿、gate L0-L5 exit 0、trace 119 tests/0 fns/0 inert、CHANGELOG/session 落档；gitlink 本地落不推待人裁",
-  "last_session_at": "2026-12-05",
+  "current_task": "role-menu-grant dirty 守卫回放批收官（2026-12-06，e12da36 已推）",
+  "last_session_at": "2026-12-06",
   "done": [
-    "T1 f8169c3 添加成员搜索选人直建+两态徽章默认文案翻正（红证 2026-12-05 20:59，8F/6P）",
-    "T2 9989439 平台用户管理页 /admin/users + 侧边栏用户管理组（红证 21:18，3F）+ 3c465d5 tree_change mirror 免批两段 --apply（令牌 b44e70c877cf13e0/6b78b152a39ae8e4 均焚，--status 无待处理提案）",
-    "T3 b92c97e 顶栏 UserMenu+AppSwitcher 接线、页面独立登出退役（红证 21:26，7F）",
-    "T4 0a144bd 面包屑 PATH_SEGMENT_LABELS（红证 21:29，4F）",
-    "T5 f2420f5 批11/13/21/24 文案与收敛：status.ts 正典/crud-dialog password+disabled/tree-table.ts 公共工具/selection key?/五页文案镜像/批21 幻影字段剔除/role-menu-grant 批14/19/20/15 全重写 save() 唯一 toast（红证 21:35 grant spec 10/10 红 + util 编译红）",
-    "全量 19 文件 119/119 绿（真链直连 nextjs :5101）；TRACE_MAP=1 trace.json 重生成 119 tests/0 inert；gate exit 0（68 条目引用完整 0 死引用，软告警 106 条不阻断）",
-    "CHANGELOG [Unreleased] 落档 + 兄弟仓同步清单（vue 同款回放同批在跑）"
+    "e12da36：role-menu-grant-page.ts 覆盖式 effect 加 dirty signal 守卫（用户勾选/清空后 grant 数据重到达不冲掉编辑；react c8d9ed7 / nextjs 88dc3f4 / vue 363bbe6 同款家族形）",
+    "红先：role-menu-grant-page.spec.ts 新钉面用例「清空后 grant 数据重到达不冲掉用户清空」——TestBed.inject(QueryClient).invalidateQueries() 驱动真链路 refetch 确定性重到达 + isFetching 归零锚，旧 effect 计数冲回 N（L4 红证 2026-12-06T10:52，311 行断言实录）；修复后全量门 L0-L5 exit 0",
+    "流程注记：angular 栈不在 suite phase_paths 映射（fail-safe 放行）——写 spec 未自动入红、红证未落 red.json、--to green 拒绝；红先纪律照走（watch fail for expected reason），映射补录挂账待人裁",
+    "前批（2026-12-05 REQ-2026-038 T1-T5 全量镜像回放）已收官并推远端"
   ],
   "next": [
-    "vue 仓同款回放（同批另 agent 在跑，勿重复开批）",
     "人裁遗留三件：面包屑 admin 裸段 / 添加成员 data-fn M01.F04.I03 错锚 / role-menu-grant {clientId:\"\"} 空参形状（三仓同款，归位另批）",
     "NG8102 app-switcher a.clientName ?? \"?\" 编译警告（non-fatal）清理候选",
     "M04.F04.I08 用户菜单渲染接线（angular 与 react 实差，Phase 1+ 可补）"
   ],
   "open_questions": [
-    "CT（contract-test 仓）是否需要为 angular/vue 回放补对账面——本批镜像面全在消费仓 UI，契约零改动"
+    "angular 栈映射补录进 STACK_PHASE_PATHS 待人裁（spec 在 src/ 内，tests/ 前缀不成立，形状需裁）"
   ],
   "dont": [
     "trace-test.mjs 必须 DATABASE_URL+TRACE_MAP=1 双 env，缺 TRACE_MAP 是静默不 emit、缺 DATABASE_URL 是 fail-fast 红头",
@@ -27,7 +23,7 @@
     "杀 vitest/ng 残留进程前先看命令行，别杀 live nextjs :5101",
     "GA 翻转前先 grep 实证本仓接线（I08 教训）"
   ],
-  "last_gate_passed_at": "2026-12-05（REQ-2026-038 angular 回放收官 L0-L5 全绿 exit 0）",
+  "last_gate_passed_at": "2026-12-06（dirty 守卫批 L0-L5 全绿 exit 0）",
   "active_branch": "master",
   "ahead_of_origin": "0"
 }

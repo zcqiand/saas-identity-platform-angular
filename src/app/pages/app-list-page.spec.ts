@@ -6,8 +6,10 @@
 import { TestBed, type ComponentFixture } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { waitFor } from "@testing-library/dom";
-import { describe, it, expect, beforeEach } from "vitest";
+import { Subject } from "rxjs";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 
+import { AdminClientsService } from "../../api/endpoints/admin-clients/admin-clients.service";
 import { AppListPageComponent } from "./app-list-page";
 import {
   TestHostComponent,
@@ -243,4 +245,42 @@ describe("应用维护 文案与收敛", () => {
     expect(dlg.textContent).not.toContain("排序");
     await closeDialog();
   });
+});
+
+// —— WDG 2026-12-06 直修批：启停 toggle in-flight 守卫——请求进行中按钮禁用，
+// 连点不重复发请求（WDG：submit 请求开始前保持可用、请求中 spinner/禁用）。
+describe("启停 toggle in-flight 守卫", () => {
+  it("toggle 请求进行中按钮禁用且连点不重复发请求，完成后解禁", async () => {
+    await renderApp();
+    await waitAppRows(1);
+    fixture.detectChanges();
+
+    const svc = TestBed.inject(AdminClientsService);
+    const subject = new Subject<Record<string, unknown>>();
+    const spy = vi
+      .spyOn(svc, "adminClientsSetClientStatus")
+      .mockReturnValue(subject as never);
+    try {
+      fnButtons("M04.F02.I01")[0]!.click();
+      fixture.detectChanges();
+
+      const btn = fnButtons("M04.F02.I01")[0]!;
+      expect(btn.disabled, "in-flight 按钮应禁用").toBe(true);
+      btn.click();
+      expect(spy.mock.calls.length, "in-flight 连点不得重复发请求").toBe(1);
+
+      subject.next({});
+      subject.complete();
+      await waitFor(
+        () => {
+          fixture.detectChanges();
+          expect(fnButtons("M04.F02.I01")[0]?.disabled).toBe(false);
+        },
+        { timeout: 10_000 },
+      );
+      expect(spy.mock.calls.length).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
+  }, 40_000);
 });

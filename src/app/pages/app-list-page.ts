@@ -4,7 +4,13 @@
 // （clientId/clientName/status:number/scopes:string），按 clientId（code 形）寻址。
 // icon/sortOrder/isFirstParty 是 react 侧行扩展列（真后端 DTO 忽略未知字段）——
 // 弹窗字段保留（1:1 平行），落库以契约字段为准。
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
@@ -256,7 +262,12 @@ export class AppListPageComponent {
       });
   }
 
+  /** WDG 2026-12-06 直修批：启停 in-flight 守卫——请求进行中按钮禁用，防连点双发。 */
+  readonly switchingId = signal<string>("");
+
   async toggleStatus(a: AppRow): Promise<void> {
+    if (this.switchingId() !== "") return;
+    this.switchingId.set(a.clientId);
     try {
       await firstValueFrom(
         this.api.adminClientsSetClientStatus(a.clientId, {
@@ -267,6 +278,8 @@ export class AppListPageComponent {
       this.toast.success("状态已切换");
     } catch (err) {
       this.toast.error(`状态切换失败：${toApiError(err).message}`);
+    } finally {
+      this.switchingId.set("");
     }
   }
 }

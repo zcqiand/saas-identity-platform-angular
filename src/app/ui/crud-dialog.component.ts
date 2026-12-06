@@ -56,99 +56,108 @@ export interface CrudDialogData {
     MatButtonModule,
   ],
   template: `
-    <h2 mat-dialog-title>{{ data.title }}</h2>
-    <mat-dialog-content>
-      @if (data.description) {
-        <p class="cr-desc">{{ data.description }}</p>
-      }
-      <div class="cr-fields">
-        @for (f of data.fields; track f.name) {
-          <div class="cr-field">
-            @if (f.type === "checkbox") {
-              <mat-checkbox
-                [ngModel]="value(f)"
-                (ngModelChange)="setField(f.name, $event)"
-                [disabled]="f.disabled ?? false"
-                [attr.data-testid]="'crud-field-' + f.name"
-              >
-                {{ f.label }}
-                @if (f.hint) {
-                  <span class="cr-hint">&nbsp;{{ f.hint }}</span>
-                }
-              </mat-checkbox>
-            } @else {
-              <mat-form-field appearance="outline" class="cr-form-field">
-                <mat-label
-                  >{{ f.label }}
-                  @if (f.required) {
-                    <span class="cr-req">*</span>
-                  }
-                </mat-label>
-                @switch (f.type) {
-                  @case ("textarea") {
-                    <textarea
-                      matInput
-                      [ngModel]="value(f)"
-                      (ngModelChange)="setField(f.name, $event)"
-                      [placeholder]="f.placeholder ?? ''"
-                      rows="3"
-                      [disabled]="f.disabled ?? false"
-                      [attr.data-testid]="'crud-field-' + f.name"
-                    ></textarea>
-                  }
-                  @case ("select") {
-                    <mat-select
-                      [ngModel]="value(f)"
-                      (ngModelChange)="setField(f.name, $event)"
-                      [disabled]="f.disabled ?? false"
-                      [attr.data-testid]="'crud-field-' + f.name"
-                    >
-                      @for (o of f.options ?? []; track o.value) {
-                        <mat-option [value]="o.value">{{ o.label }}</mat-option>
-                      }
-                    </mat-select>
-                  }
-                  @default {
-                    <input
-                      matInput
-                      [type]="
-                        f.type === 'number'
-                          ? 'number'
-                          : f.type === 'password'
-                            ? 'password'
-                            : 'text'
-                      "
-                      [ngModel]="value(f)"
-                      (ngModelChange)="setField(f.name, $event)"
-                      [placeholder]="f.placeholder ?? ''"
-                      [disabled]="f.disabled ?? false"
-                      [attr.data-testid]="'crud-field-' + f.name"
-                    />
-                  }
-                }
-                @if (f.hint) {
-                  <mat-hint>{{ f.hint }}</mat-hint>
-                }
-              </mat-form-field>
-            }
-          </div>
+    <form (ngSubmit)="submit()">
+      <h2 mat-dialog-title>{{ data.title }}</h2>
+      <mat-dialog-content>
+        @if (data.description) {
+          <p class="cr-desc">{{ data.description }}</p>
         }
-      </div>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close data-testid="crud-cancel">
-        {{ data.cancelText ?? "取消" }}
-      </button>
-      <button
-        mat-flat-button
-        color="primary"
-        (click)="submit()"
-        data-fn="crud.submit"
-        data-testid="crud-submit"
-      >
-        {{ data.submitText ?? "保存" }}
-      </button>
-    </mat-dialog-actions>
+        <div class="cr-fields">
+          @for (f of data.fields; track f.name) {
+            <div class="cr-field">
+              @if (f.type === "checkbox") {
+                <mat-checkbox
+                  [name]="f.name"
+                  [ngModel]="value(f)"
+                  (ngModelChange)="setField(f.name, $event)"
+                  [disabled]="f.disabled ?? false"
+                  [attr.data-testid]="'crud-field-' + f.name"
+                >
+                  {{ f.label }}
+                  @if (f.hint) {
+                    <span class="cr-hint">&nbsp;{{ f.hint }}</span>
+                  }
+                </mat-checkbox>
+              } @else {
+                <mat-form-field appearance="outline" class="cr-form-field">
+                  <mat-label
+                    >{{ f.label }}
+                    @if (f.required) {
+                      <span class="cr-req">*</span>
+                    }
+                  </mat-label>
+                  @switch (f.type) {
+                    @case ("textarea") {
+                      <textarea
+                        matInput
+                        [name]="f.name"
+                        [required]="f.required ?? false"
+                        [ngModel]="value(f)"
+                        (ngModelChange)="setField(f.name, $event)"
+                        [placeholder]="f.placeholder ?? ''"
+                        rows="3"
+                        [disabled]="f.disabled ?? false"
+                        [attr.data-testid]="'crud-field-' + f.name"
+                      ></textarea>
+                    }
+                    @case ("select") {
+                      <mat-select
+                        [name]="f.name"
+                        [required]="f.required ?? false"
+                        [ngModel]="value(f)"
+                        (ngModelChange)="setField(f.name, $event)"
+                        [disabled]="f.disabled ?? false"
+                        [attr.data-testid]="'crud-field-' + f.name"
+                      >
+                        @for (o of f.options ?? []; track o.value) {
+                          <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                        }
+                      </mat-select>
+                    }
+                    @default {
+                      <input
+                        matInput
+                        [name]="f.name"
+                        [required]="f.required ?? false"
+                        [type]="
+                          f.type === 'number'
+                            ? 'number'
+                            : f.type === 'password'
+                              ? 'password'
+                              : 'text'
+                        "
+                        [ngModel]="value(f)"
+                        (ngModelChange)="setField(f.name, $event)"
+                        [placeholder]="f.placeholder ?? ''"
+                        [disabled]="f.disabled ?? false"
+                        [attr.data-testid]="'crud-field-' + f.name"
+                      />
+                    }
+                  }
+                  @if (f.hint) {
+                    <mat-hint>{{ f.hint }}</mat-hint>
+                  }
+                </mat-form-field>
+              }
+            </div>
+          }
+        </div>
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button mat-button mat-dialog-close data-testid="crud-cancel">
+          {{ data.cancelText ?? "取消" }}
+        </button>
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          data-fn="crud.submit"
+          data-testid="crud-submit"
+        >
+          {{ data.submitText ?? "保存" }}
+        </button>
+      </mat-dialog-actions>
+    </form>
   `,
   styles: [
     `

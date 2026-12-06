@@ -45,7 +45,12 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef class="al-col-actions">操作</th>
           <td mat-cell *matCellDef="let a" class="al-actions">
-            <button mat-button data-fn="M04.F02.I01" (click)="toggleStatus(a)">
+            <button
+              mat-button
+              data-fn="M04.F02.I01"
+              [disabled]="switchingId() === a.clientId"
+              (click)="toggleStatus(a)"
+            >
               {{ isActive(a.status) ? "停用" : "启用" }}
             </button>
             <button mat-button data-fn="M04.F01.I04" (click)="openEdit(a)">编辑</button>
