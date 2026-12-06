@@ -12,7 +12,6 @@
   </app-page-header>
 
   <section class="ta-card">
-    <h2 class="ta-card-title">租户应用列表 ({{ apps().length }})</h2>
     @if (list.isPending()) {
     <app-page-loading />
     } @else if (apps().length === 0) {

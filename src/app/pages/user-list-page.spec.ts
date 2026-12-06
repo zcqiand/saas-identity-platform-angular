@@ -329,12 +329,16 @@ describe("成员管理页（tenant-scoped 用户列表）", () => {
     );
   }, 40_000);
 
-  // 2026-11-04 人工测试反馈：页面文案统一租户成员域——页头/卡片标题/行删除按钮
-  it("页头为租户成员、卡片标题为租户成员列表、行按钮为移除成员", async () => {
+  // 2026-12-06 人工裁定：页面单标题——页头 h1 已是「租户成员」，卡片级
+  // 「租户成员列表 (共 N 人)」复述标题退役；统计与筛选由工具行承载
+  it("页头为租户成员、无卡片级复述标题、行按钮为移除成员", async () => {
     await renderMembers();
     await waitUserRows(3);
-    const total = document.querySelector('[data-testid="user-total"]');
-    expect(total?.textContent).toContain("租户成员列表");
+    expect(
+      document.querySelector('[data-testid="user-total"]'),
+      "卡片级复述标题应退役",
+    ).toBeNull();
+    expect(document.body.textContent).not.toContain("租户成员列表");
     expect(document.body.textContent).not.toContain("用户管理");
     const removeBtns = [...document.querySelectorAll("button")].filter(
       (b) => b.textContent?.trim() === "移除成员",

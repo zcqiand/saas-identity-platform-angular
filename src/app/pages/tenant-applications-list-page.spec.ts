@@ -120,12 +120,14 @@ describe("M00.F05 租户应用", () => {
 // —— 镜像 react tests/integration/tenant-applications-list.test.tsx 批 24 文案
 // （REQ-2026-038 T5：界面去英文 Client ID→客户端 ID；卡片标题收敛）——
 describe("租户应用 文案收敛", () => {
-  it("卡片标题为 租户应用列表，不再叫 应用订阅列表", async () => {
+  // 2026-12-06 人工裁定：页面单标题——页头 h1 已是「租户应用」，卡片级
+  // 「租户应用列表 (N)」复述标题退役；旧名 应用订阅列表/订阅列表 仍禁
+  it("无卡片级复述标题，仍不叫 应用订阅列表/订阅列表", async () => {
     await renderApps();
     await waitAppRows(1);
     fixture.detectChanges();
-    const cardTitle = document.querySelector(".ta-card-title");
-    expect(cardTitle?.textContent?.trim()).toContain("租户应用列表");
+    expect(document.querySelector(".ta-card-title"), "卡片级复述标题应退役").toBeNull();
+    expect(document.body.textContent).not.toContain("租户应用列表");
     expect(document.body.textContent).not.toContain("应用订阅列表");
     expect(document.body.textContent).not.toContain("订阅列表");
   });

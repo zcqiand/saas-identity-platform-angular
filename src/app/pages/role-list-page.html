@@ -12,7 +12,6 @@
   </app-page-header>
 
   <section class="rl-card">
-    <h2 class="rl-card-title">角色列表 ({{ roles().length }})</h2>
     @if (list.isPending()) {
     <app-page-loading />
     } @else if (roles().length === 0) {

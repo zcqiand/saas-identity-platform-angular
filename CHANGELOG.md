@@ -4,6 +4,25 @@
 
 ## [Unreleased]
 
+### 卡片级复述标题退役批（2026-12-06 人裁，页面单标题收口第二批）
+
+- refactor(三页卡片级 h2 退役)：user-list「租户成员列表 (共 N 人)」
+  (data-testid=user-total) / role-list「角色列表 (N)」(.rl-card-title) /
+  tenant-applications-list「租户应用列表 (N)」(.ta-card-title)——页头 h1
+  （租户成员/租户角色/租户应用）已承载标题，卡片级复述是第二标题
+  （2026-12-06 截图人工复核实锤：三页各有两个标题）。统计语义由
+  工具行/分页行承载（user-list total() 信号保留，hasNext 消费）。
+- test(钉面翻转)：user-list spec 「页头为租户成员…」→ 断言
+  user-total 为 null + body 不含 租户成员列表（保留 不含 用户管理 +
+  移除成员按钮断言）；ta spec 「卡片标题为 租户应用列表…」→
+  .ta-card-title 为 null + body 不含 租户应用列表（保留 旧名双禁）；
+  role-list spec 新增「无卡片级复述标题」钉面。
+- 红先：3 failed | 25 passed（2026-12-06 14:05，三钉面全红在断言点；
+  红跑一轮 unhandled rejection NG0205 MatSnackBar 竞态伪影，绿跑消失）；
+  修复后三 spec 28/28 绿，全量门 L0-L5 exit 0。angular 栈不在
+  phase_paths 映射不入红——映射补录仍挂账人裁。
+- 同步清单：vue / react / nextjs 三页同款卡片级标题待镜像回放（另批本批内完成）。
+
 ### WDG 可直修批（2026-12-06，web-design-guidelines 审计五缺陷 TDD 修复）
 
 - fix(role-list 空态)：`roles().length === 0` 时渲染 EmptyState

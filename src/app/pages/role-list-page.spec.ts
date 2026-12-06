@@ -52,6 +52,16 @@ beforeEach(() => {
 });
 
 describe("M02.F01 角色权限（tenant-scoped）", () => {
+  // 2026-12-06 人工裁定：页面单标题——页头 h1 已是「租户角色」，卡片级
+  // 「角色列表 (N)」复述标题退役
+  it("无卡片级复述标题：页面不出现「角色列表」文案", async () => {
+    await renderRoles(SEED.tenants[0].id);
+    await waitRoleRows(2);
+    fixture.detectChanges();
+    expect(document.querySelector(".rl-card-title"), "卡片级复述标题应退役").toBeNull();
+    expect(document.body.textContent).not.toContain("角色列表");
+  });
+
   it("渲染角色列表，新建角色按钮挂 data-fn=M00.F03.I02", async () => {
     await renderRoles(SEED.tenants[0].id);
     await waitRoleRows(2);
