@@ -17,7 +17,6 @@
   </app-page-header>
 
   <section class="al-card">
-    <h2 class="al-card-title">应用列表 ({{ apps().length }})</h2>
     @if (list.isPending()) {
     <app-page-loading />
     } @else if (apps().length === 0) {

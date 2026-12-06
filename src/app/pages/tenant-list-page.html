@@ -1,5 +1,5 @@
 <div class="tl-page">
-  <app-page-header [title]="'租户维护'" [descriptionText]="descriptionText()">
+  <app-page-header [title]="'租户维护'">
     <button
       mat-flat-button
       color="primary"
@@ -12,7 +12,6 @@
   </app-page-header>
 
   <section class="tl-card">
-    <h2 class="tl-card-title">租户列表 ({{ tenants().length }})</h2>
     @if (list.isPending()) {
     <app-page-loading />
     } @else if (tenants().length === 0) {

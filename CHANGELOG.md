@@ -4,6 +4,29 @@
 
 ## [Unreleased]
 
+### 页面单标题收口第二批·扩展 + 白屏根修（2026-12-06 人裁三连）
+
+- refactor(tenant-list 复述双标题退役)：页头说明副标题「管理 SaaS 平台上的
+  所有租户账号 · 已选中 …」（第一批豁免的职责说明类，本批人裁撤销）与卡片级
+  「租户列表 (N)」(tl-card-title) 撤除——descriptionText/selectedKey computed
+  取名链随之退役。
+- refactor(app-list 卡片级标题退役)：「应用列表 (N)」(al-card-title) 撤除
+  （页头 应用维护）——四仓同款第四处，2026-12-06 人裁扩 scope。
+- refactor(顶栏 whoami 邮箱徽标退役)：whoami-badge（alice@acme.io）与登出侧
+  UserMenu 身份展示重复；badge + whoamiQ/meService 取名链退役，邮箱身份只由
+  UserMenu 承载。
+- fix(index.html base href 白屏根修)：index.html 缺 `<base href="/">`——builder
+  注入 styles.css/main.js 相对路径，深链路由（/tenants/:id/members）刷新时
+  浏览器解析为 /tenants/:id/styles.css → 404 + text/html MIME 拒载 → 白屏
+  （2026-12-06 用户实测截图实锤；根路由 / 不受影响故平时不暴露）。
+  新增 src/index-html.spec.ts 盘面钉防回归。
+- 红先：四 spec 6 failed | 33 passed（2026-12-06 14:27 实录：tenant-list 3 +
+  whoami 1 + index 1 + app-list 1）；修复后 39/39 绿，全量门 L0-L5 exit 0
+  （首轮 L4 一红为已知 global-setup TRUNCATE 竞态 flake，连跑两轮绿定性；
+  Prettier L1 一轮 --write 修后绿）。angular 栈不在 phase_paths 映射不入红。
+- 同步清单：vue / react / nextjs 三面同款（tenant-list 双标题 + app-list 第四处
+  + 顶栏邮箱徽标）本批内接续镜像；nextjs 若无 whoami 徽标则以实物为准豁免。
+
 ### 卡片级复述标题退役批（2026-12-06 人裁，页面单标题收口第二批）
 
 - refactor(三页卡片级 h2 退役)：user-list「租户成员列表 (共 N 人)」

@@ -125,23 +125,6 @@ export class TenantListPageComponent {
   readonly tenants = computed<Tenant[]>(() => this.list.data() ?? []);
   readonly selectedId = computed(() => this.selection.selectedTenant().id);
 
-  // 已选中展示 key（2026-11-04 人工测试反馈：ACME Corp(acme)，不显示 UUID 前缀）。
-  // 旧 localStorage 条目缺 key 时从列表按 id 解析 tenantKey 兜底（react 同款）。
-  readonly selectedKey = computed(() => {
-    const sel = this.selection.selectedTenant();
-    if (!sel) return null;
-    return (
-      this.tenants().find((t) => t.id === sel.id)?.tenantKey ??
-      sel.key ??
-      sel.id.slice(0, 8)
-    );
-  });
-  readonly descriptionText = computed(() => {
-    const sel = this.selection.selectedTenant();
-    const base = "管理 SaaS 平台上的所有租户账号";
-    return sel ? `${base} · 已选中 ${sel.name} (${this.selectedKey()})` : base;
-  });
-
   selectTenant(t: Tenant): void {
     this.selection.setSelectedTenant({ id: t.id, name: t.name, key: t.tenantKey });
   }

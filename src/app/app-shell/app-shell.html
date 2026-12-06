@@ -36,11 +36,7 @@
         } }
       </nav>
       <div class="topbar-right">
-        @if (whoami(); as w) {
-        <span data-testid="whoami-badge" class="whoami" [title]="w.id"
-          >{{ w.email ?? w.id }}</span
-        >
-        } @if (currentTenantId()) {
+        @if (currentTenantId()) {
         <app-tenant-switcher />
         <app-app-switcher />
         }

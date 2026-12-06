@@ -167,18 +167,18 @@ describe("AppShell 面包屑", () => {
   });
 });
 
-// 顶栏 whoami 徽标（真链路）：徽标数据来自真 /api/v1/me（TEST_TOKEN 身份 =
-// 种子 alice，带 email）。
-describe("顶栏 whoami 徽标", () => {
-  it("顶栏渲染 whoami 徽标（email，降级 id）", async () => {
+// 顶栏 whoami 徽标退役（2026-12-06 人裁：alice@acme.io 邮箱徽标与登出侧
+// 用户菜单身份展示重复）。徽标摘除后邮箱身份只由 UserMenu 承载。
+describe("顶栏 whoami 徽标退役", () => {
+  it("顶栏不再渲染 whoami 邮箱徽标", async () => {
     await renderShellAt("/admin/clients/lab-management/menus");
-    const badge = await waitFor(() => {
-      const el = document.querySelector('[data-testid="whoami-badge"]');
+    await waitFor(() => {
       fixture.detectChanges();
-      expect(el).toBeTruthy();
-      return el as HTMLElement;
+      expect(document.querySelector('[data-testid="whoami-badge"]')).toBeNull();
     });
-    expect(badge.textContent).toContain("@"); // TEST_TOKEN 身份为种子用户（有 email）
-    expect(badge.getAttribute("title")).toBeTruthy(); // title=id
+    expect(
+      document.querySelector(".topbar")?.textContent,
+      "顶栏不得出现裸邮箱徽标",
+    ).not.toContain("@acme.io");
   });
 });
