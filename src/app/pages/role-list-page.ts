@@ -11,7 +11,6 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { firstValueFrom, map } from "rxjs";
 import { QueryClient, injectQuery } from "@tanstack/angular-query";
 
-import { AdminTenantsService } from "../../api/endpoints/admin-tenants/admin-tenants.service";
 import { TenantRolesService } from "../../api/endpoints/tenant-roles/tenant-roles.service";
 import type {
   CreateSysRoleRequest,
@@ -74,7 +73,6 @@ const EDIT_FIELDS: FieldDef[] = FIELDS.filter((f) => f.name !== "roleCode");
 })
 export class RoleListPageComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly api = inject(AdminTenantsService);
   private readonly rolesApi = inject(TenantRolesService);
   private readonly dialog = inject(MatDialog);
   private readonly qc = inject(QueryClient);
@@ -89,15 +87,6 @@ export class RoleListPageComponent {
   readonly createFields = FIELDS;
   readonly editFields = EDIT_FIELDS;
 
-  readonly tenantQ = injectQuery(() => ({
-    queryKey: ["adminTenantsGetTenant", this.tenantId()],
-    queryFn: async () => {
-      const res = await firstValueFrom(this.api.adminTenantsGetTenant(this.tenantId()));
-      return res;
-    },
-    enabled: this.tenantId() !== "",
-  }));
-
   readonly list = injectQuery(() => ({
     queryKey: [LIST_KEY, this.tenantId()],
     queryFn: async () => {
@@ -109,10 +98,8 @@ export class RoleListPageComponent {
     enabled: this.tenantId() !== "",
   }));
 
-  readonly tenantLabel = computed(() => {
-    const t = this.tenantQ.data();
-    return t ? `租户 ${t.name}（${t.tenantKey}）` : "租户未知";
-  });
+  // 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+  // （「X 的角色矩阵」），顶栏租户切换器已承载该信息；tenantQ→tenantLabel 取名链随之整链退役。
   readonly roles = computed<SysRole[]>(() => this.list.data() ?? []);
 
   private async invalidate(): Promise<void> {

@@ -12,7 +12,6 @@ import { firstValueFrom, map } from "rxjs";
 import { QueryClient, injectQuery } from "@tanstack/angular-query";
 
 import { AdminClientsService } from "../../api/endpoints/admin-clients/admin-clients.service";
-import { AdminTenantsService } from "../../api/endpoints/admin-tenants/admin-tenants.service";
 import { TenantApplicationsService } from "../../api/endpoints/tenant-applications/tenant-applications.service";
 import type {
   SubscribeTenantApplicationRequest,
@@ -128,7 +127,6 @@ const UPDATE_FIELDS: FieldDef[] = [
 })
 export class TenantApplicationsListPageComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly api = inject(AdminTenantsService);
   private readonly clientsApi = inject(AdminClientsService);
   private readonly appsApi = inject(TenantApplicationsService);
   private readonly dialog = inject(MatDialog);
@@ -143,13 +141,6 @@ export class TenantApplicationsListPageComponent {
   readonly displayedColumns = ["clientId", "appName", "status", "expireTime", "actions"];
   readonly subscribeFields = SUBSCRIBE_FIELDS;
   readonly updateFields = UPDATE_FIELDS;
-
-  readonly tenantQ = injectQuery(() => ({
-    queryKey: ["adminTenantsGetTenant", this.tenantId()],
-    queryFn: async () =>
-      await firstValueFrom(this.api.adminTenantsGetTenant(this.tenantId())),
-    enabled: this.tenantId() !== "",
-  }));
 
   readonly list = injectQuery(() => ({
     queryKey: [LIST_KEY, this.tenantId()],
@@ -171,10 +162,8 @@ export class TenantApplicationsListPageComponent {
     },
   }));
 
-  readonly tenantLabel = computed(() => {
-    const t = this.tenantQ.data();
-    return t ? `租户 ${t.name}（${t.tenantKey}）` : "租户未知";
-  });
+  // 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+  // （「X 的应用订阅」），顶栏租户切换器已承载该信息；tenantQ→tenantLabel 取名链随之整链退役。
   readonly apps = computed<TenantApplication[]>(() => this.list.data() ?? []);
   readonly clients = computed(() => this.clientsQ.data() ?? []);
 

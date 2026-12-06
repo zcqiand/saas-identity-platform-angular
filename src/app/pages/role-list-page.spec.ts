@@ -93,4 +93,12 @@ describe("租户角色 文案收敛", () => {
     expect(headers).toContain("代码");
     expect(document.body.textContent).not.toContain("Code");
   });
+
+  // 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+  it("页面单标题：不渲染「X 的角色矩阵」副标题", async () => {
+    await renderRoles(SEED.tenants[0].id);
+    await waitRoleRows(2);
+    fixture.detectChanges();
+    expect(/的角色矩阵/.test(document.body.textContent ?? "")).toBe(false);
+  });
 });

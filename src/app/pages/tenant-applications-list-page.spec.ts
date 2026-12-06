@@ -140,4 +140,12 @@ describe("租户应用 文案收敛", () => {
     expect(headers).toEqual(["客户端 ID", "应用名称", "状态", "到期时间", "操作"]);
     expect(document.body.textContent).not.toContain("Client ID");
   });
+
+  // 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+  it("页面单标题：不渲染「X 的应用订阅」副标题", async () => {
+    await renderApps();
+    await waitAppRows(1);
+    fixture.detectChanges();
+    expect(/的应用订阅/.test(document.body.textContent ?? "")).toBe(false);
+  });
 });

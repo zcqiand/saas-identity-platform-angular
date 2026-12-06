@@ -26,7 +26,6 @@ import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { debounceTime, firstValueFrom, map } from "rxjs";
 import { QueryClient, injectQuery } from "@tanstack/angular-query";
 
-import { AdminTenantsService } from "../../api/endpoints/admin-tenants/admin-tenants.service";
 import { AdminUsersService } from "../../api/endpoints/admin-users/admin-users.service";
 import { TenantMembersService } from "../../api/endpoints/tenant-members/tenant-members.service";
 import { TenantRolesService } from "../../api/endpoints/tenant-roles/tenant-roles.service";
@@ -497,7 +496,6 @@ export class MemberDetailDialogComponent {
 export class UserListPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly membersApi = inject(TenantMembersService);
-  private readonly tenantsApi = inject(AdminTenantsService);
   private readonly rolesApi = inject(TenantRolesService);
   private readonly dialog = inject(MatDialog);
   private readonly qc = inject(QueryClient);
@@ -515,13 +513,6 @@ export class UserListPageComponent {
   readonly statusFilter = signal<TenantMemberStatus | "">("");
   readonly page = signal(0);
   readonly pageSize = signal(20);
-
-  readonly tenantQ = injectQuery(() => ({
-    queryKey: ["adminTenantsGetTenant", this.tenantId()],
-    queryFn: async () =>
-      await firstValueFrom(this.tenantsApi.adminTenantsGetTenant(this.tenantId())),
-    enabled: this.tenantId() !== "",
-  }));
 
   readonly list = injectQuery(() => ({
     queryKey: [
@@ -556,10 +547,8 @@ export class UserListPageComponent {
     enabled: this.tenantId() !== "",
   }));
 
-  readonly tenantLabel = computed(() => {
-    const t = this.tenantQ.data();
-    return t ? `租户 ${t.name}（${t.tenantKey}）` : "租户未知";
-  });
+  // 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+  // （「X 的所有成员」），顶栏租户切换器已承载该信息；tenantQ→tenantLabel 取名链随之整链退役。
   readonly users = computed<TenantMemberUserView[]>(() => this.list.data()?.rows ?? []);
   readonly total = computed(() => this.list.data()?.total ?? 0);
   readonly roles = computed<SysRole[]>(() => this.rolesQ.data() ?? []);

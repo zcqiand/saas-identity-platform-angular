@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### 页面单标题批（2026-12-06 人裁镜像，正源 nextjs e4ff544）
+
+- refactor(三页租户上下文复述副标题退役)：role-list / user-list /
+  tenant-applications-list 三页 `app-page-header` 的
+  `[descriptionText]="tenantLabel() + ' 的…'"`（角色矩阵/所有成员/应用订阅）
+  撤除；AdminTenantsService import + inject + tenantQ + tenantLabel computed
+  取名链随之整链退役（顶栏租户切换器已承载该信息；service 生成物本体保留）。
+  范围裁定与正源同：职责说明类（tenants 页·已选中）与实体上下文类
+  （确认弹窗 description、授权页角色名）保留。红先：三 spec 各加
+  「页面单标题」钉面（红证 3 failed | 23 passed 实录；angular 栈不在
+  phase_paths 映射不入红——映射补录仍挂账人裁）；修复后 26/26 绿，
+  全量门 L0-L5 exit 0（途中 user-list spec Prettier L1 红一轮，--write 修后绿）。
+
 ### 操作列 td display:flex 台阶修复批（2026-12-06）
 
 - fix(五页操作列 td 盒模型)：`.tl/al/mt/ta/rl-actions` 在 `<td>` 上设 `display:flex`
