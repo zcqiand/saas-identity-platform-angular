@@ -142,9 +142,11 @@ function toClientInput(values: Record<string, unknown>): ClientCreateInput {
         font-weight: 500;
       }
       .al-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.25rem;
+        /* td 禁 display:flex（同 tenant-list-page.ts 注）。 */
+        text-align: right;
+      }
+      .al-actions > button + button {
+        margin-left: 0.25rem;
       }
       .al-del {
         color: #dc2626;

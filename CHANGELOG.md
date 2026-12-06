@@ -4,6 +4,27 @@
 
 ## [Unreleased]
 
+### 操作列 td display:flex 台阶修复批（2026-12-06）
+
+- fix(五页操作列 td 盒模型)：`.tl/al/mt/ta/rl-actions` 在 `<td>` 上设 `display:flex`
+  ——td 失 table-cell 盒模型不随行高伸展（同行他列 52px、操作列 40px，bottom 差 12px），
+  行分隔线在操作列错位成台阶（2026-12-06 手测 DPR1.25 Windows 125% 缩放实锤，
+  Playwright 探针逐 cell 几何取证）。五页同修：td 改 `text-align: right` +
+  相邻按钮 `margin-left: 0.25rem`（react 正源=TableCell text-right space-x-1，无 flex）。
+  波及面=tenant-list / app-list / menu-tree / tenant-applications-list / role-list；
+  admin-users、tenant-members 无操作列不涉。
+- test(tenant-list-page.spec.ts)：新增钉面「行内单元格保持 table-cell 盒模型」——
+  首行全部 td computed display === 'table-cell'（红证 2026-12-06T12:22，
+  expected 'flex' to be 'table-cell' 实录；修复后 13/13 绿，全量门 L0-L5 exit 0）。
+  途中指纹：gate L4 与单文件 ng test 连跑会撞 global-setup TRUNCATE 重灌竞态
+  （flake 一例实录，隔离复跑全绿定性）；ng test 裸跑必须显式 export
+  DATABASE_URL=saas_test（禁兜底 fail-fast 设计如此；5101 须同形状 nextjs）。
+- chore(angular.json)：补 serve target（`@angular/build:dev-server`，5112，dev=
+  build:development）——骨架缺口，手测批实证 `ng serve` 无 target 即
+  "Cannot determine project or target"；mold 模板同缺口挂账待人裁（saas/lab 两仓）。
+- 同步清单：react/vue/nextjs 待查（各栈表格实现不同，td display:flex 形状是否
+  存在需逐仓 grep；react 正源已确认无 flex）。
+
 ### role-menu-grant dirty 守卫批（2026-12-06）
 
 - fix(role-menu-grant 覆盖式初始化 2026-12-06 人裁 bug 修复家族形回放)：页面侧

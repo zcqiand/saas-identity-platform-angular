@@ -114,9 +114,11 @@ const UPDATE_FIELDS: FieldDef[] = [
         color: #475569;
       }
       .ta-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.25rem;
+        /* td 禁 display:flex（同 tenant-list-page.ts 注）。 */
+        text-align: right;
+      }
+      .ta-actions > button + button {
+        margin-left: 0.25rem;
       }
       .ta-del {
         color: #dc2626;

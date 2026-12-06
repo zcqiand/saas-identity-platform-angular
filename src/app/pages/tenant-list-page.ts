@@ -91,9 +91,12 @@ const EDIT_FIELDS: FieldDef[] = FIELDS.map((f) =>
         color: #2563eb;
       }
       .tl-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.25rem;
+        /* td 禁 display:flex（flex 令 cell 失 table-cell 盒模型不随行高伸展，行分隔线在操作列错位成
+           台阶，2026-12-06 手测 DPR1.25 实锤）；react 正源=TableCell text-right（spec 钉面）。 */
+        text-align: right;
+      }
+      .tl-actions > button + button {
+        margin-left: 0.25rem;
       }
       .tl-del {
         color: #dc2626;

@@ -49,6 +49,15 @@ beforeEach(() => {
 });
 
 describe("M00.F01 租户列表（平台）", () => {
+  it("行内单元格保持 table-cell 盒模型（td 禁 display:flex——flex 令 cell 不随行高伸展，行分隔线在操作列错位成台阶，2026-12-06 手测 DPR1.25 实锤；react 正源=TableCell text-right，无 flex）", async () => {
+    await renderTenants();
+    const rows = await waitRows(SEED.tenants.length);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const td of rows[0].querySelectorAll("td")) {
+      expect(getComputedStyle(td).display).toBe("table-cell");
+    }
+  });
+
   it("渲染 3 行租户（来自种子数据），新建按钮挂 data-fn=M00.F01.I02", async () => {
     await renderTenants();
     const rows = await waitRows(SEED.tenants.length);

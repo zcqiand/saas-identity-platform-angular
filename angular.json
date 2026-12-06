@@ -37,6 +37,20 @@
           },
           "defaultConfiguration": "production"
         },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "saas-identity-platform-angular:build:development",
+            "port": 5112,
+            "host": "127.0.0.1"
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "saas-identity-platform-angular:build:production"
+            }
+          },
+          "defaultConfiguration": ""
+        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {

@@ -60,9 +60,11 @@ const EDIT_FIELDS: FieldDef[] = FIELDS.filter((f) => f.name !== "roleCode");
         font-weight: 500;
       }
       .rl-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.25rem;
+        /* td 禁 display:flex（同 tenant-list-page.ts 注）。 */
+        text-align: right;
+      }
+      .rl-actions > button + button {
+        margin-left: 0.25rem;
       }
       .rl-del {
         color: #dc2626;

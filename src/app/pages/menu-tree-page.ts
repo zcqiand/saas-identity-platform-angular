@@ -177,9 +177,11 @@ function flattenTree(
         color: #334155;
       }
       .mt-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.25rem;
+        /* td 禁 display:flex（同 tenant-list-page.ts 注）。 */
+        text-align: right;
+      }
+      .mt-actions > button + button {
+        margin-left: 0.25rem;
       }
       .mt-del {
         color: #dc2626;
