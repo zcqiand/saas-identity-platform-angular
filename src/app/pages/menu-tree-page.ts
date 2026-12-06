@@ -177,8 +177,8 @@ function flattenTree(
         color: #334155;
       }
       .mt-col-actions {
-        /* 2026-12-06 人工反馈：th 与右对齐的单元格内容对位 */
-        text-align: right;
+        /* 2026-12-06 人工裁定：表头居中；内容仍右对齐 */
+        text-align: center;
       }
       .mt-actions {
         /* td 禁 display:flex（同 tenant-list-page.ts 注）。 */

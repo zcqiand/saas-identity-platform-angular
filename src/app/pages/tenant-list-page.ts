@@ -91,8 +91,8 @@ const EDIT_FIELDS: FieldDef[] = FIELDS.map((f) =>
         color: #2563eb;
       }
       .tl-col-actions {
-        /* 2026-12-06 人工反馈：th 与右对齐的单元格内容对位 */
-        text-align: right;
+        /* 2026-12-06 人工裁定：表头居中；内容仍右对齐 */
+        text-align: center;
       }
       .tl-actions {
         /* td 禁 display:flex（flex 令 cell 失 table-cell 盒模型不随行高伸展，行分隔线在操作列错位成

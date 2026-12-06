@@ -4,7 +4,15 @@
 
 ## [Unreleased]
 
-### 表格操作列对齐批（2026-12-06 人工反馈两连）
+### 表格操作列对齐批（2026-12-06 人工反馈两连 + 居中裁定）
+
+- fix(操作列对齐·居中裁定)：紧接右对齐修复后人工再裁「表头操作中间对齐」——
+  六页 `{al,tl,ul,rl,ta,mt}-col-actions` th `text-align: right → center`，
+  单元格内容仍右对齐（表头居中、数据右靠）。钉面六处翻转
+  textAlign === "center" + it 标题改居中措辞。红证 2026-12-06T19:17
+  6 failed | 70 passed（'right' ≠ 'center' 断言实录）；修复后 76/76 绿，
+  全量门 L0-L5 exit 0。vue/react/nextjs 同位仍 text-right 未镜像——
+  家族镜像待人裁（基准=nextjs text-right，本仓为人工点裁偏离）。
 
 - fix(操作列对齐)：六列表页操作 th 的 `{al,tl,ul,rl,ta,mt}-col-actions` 类
   全部无样式定义（声明了类没写 CSS），th 左对齐而 td 右对齐——表头「操作」

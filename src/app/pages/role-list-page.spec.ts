@@ -164,9 +164,9 @@ describe("角色列表空态", () => {
   }, 40_000);
 });
 
-// 2026-12-06 人工反馈：操作列 th 无对齐样式而单元格右对齐——表头与列内容错位。
+// 2026-12-06 人工反馈+居中裁定：th 对齐样式缺失曾致表头与内容错位；表头居中、内容右对齐。
 describe("操作列对齐", () => {
-  it("操作列表头右对齐，与右对齐的单元格内容对位", async () => {
+  it("操作列表头居中（人工裁定 2026-12-06），内容仍右对齐", async () => {
     await renderRoles(SEED.tenants[0].id);
     await waitRoleRows(2);
     fixture.detectChanges();
@@ -174,6 +174,6 @@ describe("操作列对齐", () => {
       (el) => el.textContent?.trim() === "操作",
     );
     expect(th).toBeTruthy();
-    expect(getComputedStyle(th!).textAlign).toBe("right");
+    expect(getComputedStyle(th!).textAlign).toBe("center");
   });
 });

@@ -495,7 +495,7 @@ describe("成员管理页（tenant-scoped 用户列表）", () => {
 // 错位；② .ul-actions td 用 display:flex，失 table-cell 盒模型不随行高伸展，
 // 行分隔线在操作列错位成断线（tenant-list-page.ts 同指纹在册）。两条钉面。
 describe("操作列对齐", () => {
-  it("操作列表头右对齐，与右靠的单元格内容对位", async () => {
+  it("操作列表头居中（人工裁定 2026-12-06），内容仍右对齐", async () => {
     await renderMembers();
     await waitUserRows(1);
     fixture.detectChanges();
@@ -503,7 +503,7 @@ describe("操作列对齐", () => {
       (el) => el.textContent?.trim() === "操作",
     );
     expect(th).toBeTruthy();
-    expect(getComputedStyle(th!).textAlign).toBe("right");
+    expect(getComputedStyle(th!).textAlign).toBe("center");
   });
 
   it("操作列单元格保持 table-cell 盒模型（行分隔线与整行对齐）", async () => {
