@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+### 表格操作列对齐批（2026-12-06 人工反馈两连）
+
+- fix(操作列对齐)：六列表页操作 th 的 `{al,tl,ul,rl,ta,mt}-col-actions` 类
+  全部无样式定义（声明了类没写 CSS），th 左对齐而 td 右对齐——表头「操作」
+  与列内容错位（人工截图箭头实锤）。六页组件样式补
+  `.{xx}-col-actions { text-align: right; }` 与内容对位。vue/react/nextjs
+  同位查证全部已 text-right（含 w-0），无需镜像。
+- fix(user-list 行分隔线断线)：`.ul-actions` td 用 `display: flex;
+  justify-content: flex-end`——flex 令 cell 失 table-cell 盒模型不随行高
+  伸展，行分隔线在操作列错位成断线（人工截图箭头实锤；tenant-list-page.ts
+  同指纹在册正典注释）。根修=flex 三件套撤除改 `text-align: right` +
+  `button + button margin-left`（tenant-list 同款正典形状）。
+- 钉面：六 spec 各加「操作列表头右对齐」钉面（getComputedStyle(th).textAlign
+  === "right"）；user-list 另加「操作列单元格保持 table-cell 盒模型」钉面
+  （getComputedStyle(td).display === "table-cell"，钉根因不钉像素）。
+- 红先：红证 2026-12-06T19:10 7 failed | 69 passed 实录（六文件真链路）；
+  修复后 76/76 绿，全量门 L0-L5 exit 0。
+
 ### 页面单标题收口第二批·扩展 + 白屏根修（2026-12-06 人裁三连）
 
 - refactor(tenant-list 复述双标题退役)：页头说明副标题「管理 SaaS 平台上的

@@ -176,6 +176,10 @@ function flattenTree(
         font-size: 0.75rem;
         color: #334155;
       }
+      .mt-col-actions {
+        /* 2026-12-06 人工反馈：th 与右对齐的单元格内容对位 */
+        text-align: right;
+      }
       .mt-actions {
         /* td 禁 display:flex（同 tenant-list-page.ts 注）。 */
         text-align: right;

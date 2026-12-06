@@ -90,6 +90,10 @@ const EDIT_FIELDS: FieldDef[] = FIELDS.map((f) =>
       .tl-check {
         color: #2563eb;
       }
+      .tl-col-actions {
+        /* 2026-12-06 人工反馈：th 与右对齐的单元格内容对位 */
+        text-align: right;
+      }
       .tl-actions {
         /* td 禁 display:flex（flex 令 cell 失 table-cell 盒模型不随行高伸展，行分隔线在操作列错位成
            台阶，2026-12-06 手测 DPR1.25 实锤）；react 正源=TableCell text-right（spec 钉面）。 */

@@ -147,6 +147,10 @@ function toClientInput(values: Record<string, unknown>): ClientCreateInput {
       .al-name {
         font-weight: 500;
       }
+      .al-col-actions {
+        /* 2026-12-06 人工反馈：th 与右对齐的单元格内容对位 */
+        text-align: right;
+      }
       .al-actions {
         /* td 禁 display:flex（同 tenant-list-page.ts 注）。 */
         text-align: right;

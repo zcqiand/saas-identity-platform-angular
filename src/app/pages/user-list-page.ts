@@ -471,10 +471,18 @@ export class MemberDetailDialogComponent {
         color: #64748b;
         font-size: 0.75rem;
       }
+      .ul-col-actions {
+        /* 2026-12-06 人工反馈：th 与右靠的单元格内容对位 */
+        text-align: right;
+      }
       .ul-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.125rem;
+        /* td 禁 display:flex（同 tenant-list-page.ts 注）——flex 令 cell 失
+           table-cell 盒模型不随行高伸展，行分隔线在操作列错位成断线
+           （2026-12-06 人工反馈截图实锤）；右靠改 text-align 正典。 */
+        text-align: right;
+      }
+      .ul-actions > button + button {
+        margin-left: 0.25rem;
       }
       .ul-del {
         color: #dc2626;

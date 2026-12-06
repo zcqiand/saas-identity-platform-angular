@@ -112,6 +112,10 @@ const UPDATE_FIELDS: FieldDef[] = [
         background: #f1f5f9;
         color: #475569;
       }
+      .ta-col-actions {
+        /* 2026-12-06 人工反馈：th 与右对齐的单元格内容对位 */
+        text-align: right;
+      }
       .ta-actions {
         /* td 禁 display:flex（同 tenant-list-page.ts 注）。 */
         text-align: right;

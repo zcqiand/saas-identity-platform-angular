@@ -163,3 +163,17 @@ describe("角色列表空态", () => {
     expect(document.querySelectorAll('[data-testid="role-row"]').length).toBe(0);
   }, 40_000);
 });
+
+// 2026-12-06 人工反馈：操作列 th 无对齐样式而单元格右对齐——表头与列内容错位。
+describe("操作列对齐", () => {
+  it("操作列表头右对齐，与右对齐的单元格内容对位", async () => {
+    await renderRoles(SEED.tenants[0].id);
+    await waitRoleRows(2);
+    fixture.detectChanges();
+    const th = [...document.querySelectorAll<HTMLTableCellElement>("th")].find(
+      (el) => el.textContent?.trim() === "操作",
+    );
+    expect(th).toBeTruthy();
+    expect(getComputedStyle(th!).textAlign).toBe("right");
+  });
+});

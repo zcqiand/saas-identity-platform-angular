@@ -289,3 +289,17 @@ describe("行选区键盘路径", () => {
     expect(target.getAttribute("data-selected")).toBe("true");
   });
 });
+
+// 2026-12-06 人工反馈：操作列 th 无对齐样式而单元格右对齐——表头与列内容错位。
+describe("操作列对齐", () => {
+  it("操作列表头右对齐，与右对齐的单元格内容对位", async () => {
+    await renderTenants();
+    await waitRows(SEED.tenants.length);
+    fixture.detectChanges();
+    const th = [...document.querySelectorAll<HTMLTableCellElement>("th")].find(
+      (el) => el.textContent?.trim() === "操作",
+    );
+    expect(th).toBeTruthy();
+    expect(getComputedStyle(th!).textAlign).toBe("right");
+  });
+});
