@@ -14,6 +14,7 @@
 import { TestBed, type ComponentFixture } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { waitFor } from "@testing-library/dom";
+import { QueryClient } from "@tanstack/angular-query";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 import { RoleMenuGrantPageComponent } from "./role-menu-grant-page";
@@ -274,6 +275,41 @@ describe("角色菜单授权页", () => {
       { timeout: 10_000 },
     );
   }, 40_000);
+
+  // 2026-12-06 人裁 bug 修复家族形回放（react c8d9ed7 / nextjs 88dc3f4 / vue 363bbe6
+  // 同款钉面）：用户清空后 grant 数据（重）到达不得冲掉编辑。覆盖式 effect
+  // （grantQ.data 换对象即整组重置 granted）会把计数冲回 N。invalidateQueries
+  // 驱动真链路 refetch 确定性重到达。
+  it("清空后 grant 数据重到达不冲掉用户清空（覆盖式 effect 钉面）", async () => {
+    await renderGrant();
+    await waitGrantRows();
+    const save = fnButton("M00.F04.I03")!;
+    await waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(save.textContent?.trim()).toBe(`保存 (${acmeAdminGrantCount()})`);
+      },
+      { timeout: 10_000 },
+    );
+    fnButton("M00.F04.I04")!.click();
+    await waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(save.textContent?.trim()).toBe("保存 (0)");
+      },
+      { timeout: 10_000 },
+    );
+    const qc = TestBed.inject(QueryClient);
+    await qc.invalidateQueries();
+    await waitFor(
+      () => {
+        expect(qc.isFetching()).toBe(0);
+      },
+      { timeout: 30_000 },
+    );
+    fixture.detectChanges();
+    expect(save.textContent?.trim()).toBe("保存 (0)");
+  }, 60_000);
 
   // 终审 Important 钉面：保存成功 toast 恰 1 次——mutation 面无 toast，
   // save() 是唯一 toast 面（双份=手动 mutation 残留旧 toast）

@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### role-menu-grant dirty 守卫批（2026-12-06）
+
+- fix(role-menu-grant 覆盖式初始化 2026-12-06 人裁 bug 修复家族形回放)：页面侧
+  dirty signal 守卫——用户勾选/清空后 grant 数据（重）到达不再冲掉编辑
+  （react c8d9ed7 / nextjs 88dc3f4 / vue 363bbe6 同款；本仓暴露面=保存后
+  invalidateQueries/refetch 的数据重到达）。红先：role-menu-grant-page.spec.ts
+  新钉面用例「清空后 grant 数据重到达不冲掉用户清空」——invalidateQueries 驱动
+  真链路 refetch 确定性重到达，旧 effect 计数冲回 N（L4 红证 2026-12-06T10:52，
+  311 行断言实录）；修复后全量门 L0-L5 exit 0。
+  流程注记：angular 栈不在 suite phase_paths 映射表（fail-safe 放行）——写 spec
+  未自动入红、红证未落 red.json、`--to green` 拒绝（无红区可出）；映射补录另批人裁。
+
 ### 终审清偿批（2026-12-05）
 
 - fix(终审清偿 2026-12-05)：①user-list-page.ts 搜索 debounceTime 300→200（对齐 react）；②`src/app/lib/status.ts` 补 tenant 两态半边正本（ADR-0057 严格两态：非 1 即 suspended，vue 同款；当前无消费路由，作正本锚位）；③admin-users 行查询 document 级→`fixture.nativeElement` 作用域（上代 fixture 销毁与新代渲染竞态，两代行同数「启用 4→8」；TestHost=router-outlet，页面 DOM 在 fixture 内）；④admin-users 徽章用例「启用 ≥4」弱断言收紧为种子行精确计数。⑤mobile 字段缺口注记（契约 TenantMemberUserView 无 mobile，PATCH undefined 被 JSON 剥除——契约缺口非镜像遗漏，注释在 user-list-page.ts）。

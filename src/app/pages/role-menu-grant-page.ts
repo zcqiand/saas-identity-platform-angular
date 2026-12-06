@@ -141,6 +141,10 @@ export class RoleMenuGrantPageComponent {
   /** 当前勾选集合（本地态；保存时整集 PUT）。 */
   readonly granted = signal<Set<string>>(new Set());
   readonly saving = signal(false);
+  /** 用户已编辑（勾选/清空）即停覆盖式灌入——grant 数据（重）到达不冲掉编辑
+   * （2026-12-06 人裁 bug 修复家族形回放；react c8d9ed7 / nextjs 88dc3f4 /
+   * vue 363bbe6 同款）。 */
+  private readonly dirty = signal(false);
 
   /** 用「collapsed」而不是「expanded」：初始空，首屏全部父级默认展开（TreeTable
    * defaultExpanded="all" 同语义）。 */
@@ -238,7 +242,7 @@ export class RoleMenuGrantPageComponent {
   constructor() {
     effect(() => {
       const d = this.grantQ.data();
-      if (d) this.granted.set(new Set(d.menuIds));
+      if (d && !this.dirty()) this.granted.set(new Set(d.menuIds));
     });
   }
 
@@ -247,10 +251,12 @@ export class RoleMenuGrantPageComponent {
     if (next.has(id)) next.delete(id);
     else next.add(id);
     this.granted.set(next);
+    this.dirty.set(true);
   }
 
   clearAll(): void {
     this.granted.set(new Set());
+    this.dirty.set(true);
   }
 
   async save(): Promise<void> {
