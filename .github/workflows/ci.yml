@@ -1,0 +1,148 @@
+name: ci
+
+# saas-identity-platform-angular (Angular 20 SPA)
+# 推送链:
+# - branch push(master/main)→ 只跑 test(对齐门禁 L1-L4,stack.json 同形状)
+# - tag push(v<X>.<Y>.<Z>-<YYYYMMDD>) → test + docker build & push + VPS 部署
+# 镜像名/SSH 路径/部署脚本用 ${{ github.event.repository.name }} 避免跨仓劫持。
+on:
+  push:
+    branches: [main, master]
+    tags:
+      - "v*"
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # L4 真链路（vue/react 同款基座）：ng test(unit-test builder=vitest+jsdom)
+    # 经 tests/global-setup.ts 起真 saas-nextjs :5101，需要 ephemeral PG
+    # （服务容器，凭据随容器销毁，非真实 secret）。scratch DB = saas_p2_test
+    # （不碰 saas_dev/saas_test，与 saas-vue/react CI 命名一致但 service container 隔离）。
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: saas_p2_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # 真化基座用 DB（migrate + seed + nextjs dev 同一连接串，job 级注入全局生效；
+      # ng test 的 fail-fast 探针比对 :5101 目标库与此值，同源才放行）
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saas_p2_test
+      # JWT 铸造/验签（tests 铸 + saas-nextjs :5101 验）：
+      # CI 域自洽值（>=32 bytes），只在本 job 的 globalSetup 与 nextjs 进程间
+      # 保持一致，非部署 secret。
+      JWT_SIGNING_KEY: ci-saas-jwt-secret-phase2-0123456789abcdef
+      JWT_ISSUER: saas-identity-platform
+      JWT_AUDIENCE: saas-identity-platform-clients
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          registry-url: https://registry.npmmirror.com/
+      # L4 真链路起真 saas-nextjs :5101（真化基座），需 nextjs sibling
+      - name: Checkout nextjs sibling
+        run: git clone --depth 1 https://x-access-token:${GITHUB_TOKEN}@github.com/zcqiand/saas-identity-platform-nextjs.git ../saas-identity-platform-nextjs
+      - name: Install nextjs sibling dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: ../saas-identity-platform-nextjs
+      - name: Install dependencies
+        run: npm ci
+      # 真化基座前置：schema 迁移 + 种子灌库（TRUNCATE 全量重播幂等，对 saas_p2_test）。
+      # migrate-db.mjs 走 drizzle-kit（devDependencies）——不能 --omit=dev，全量装。
+      - name: Checkout shared sibling
+        run: git clone --depth 1 https://x-access-token:${GITHUB_TOKEN}@github.com/zcqiand/saas-identity-platform-shared.git ../saas-identity-platform-shared
+      - name: Install shared sibling dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: ../saas-identity-platform-shared
+      # drizzle.config.ts 强制读 PG_* 五件套（即便 DATABASE_URL 已设）——显式注入
+      - name: Migrate DB
+        run: node scripts/migrate-db.mjs
+        working-directory: ../saas-identity-platform-shared
+        env:
+          PG_HOST: localhost
+          PG_PORT: "5432"
+          PG_USER: postgres
+          PG_PASSWORD: postgres
+          PG_DATABASE: saas_p2_test
+      - name: Seed DB
+        run: node scripts/seed-db.mjs
+        working-directory: ../saas-identity-platform-shared
+      # global-setup 会复用已健康服务：CI 里没有现成的，这里先拉起并探活，
+      # 失败时倒日志便于排障
+      - name: Start nextjs :5101
+        working-directory: ../saas-identity-platform-nextjs
+        run: |
+          nohup npm run dev > /tmp/nextjs-dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5101/api/health | grep -q '"status":"ok"'; then
+              echo "nextjs :5101 healthy"; exit 0
+            fi
+            sleep 2
+          done
+          echo "nextjs :5101 探活超时"; tail -50 /tmp/nextjs-dev.log; exit 1
+      - name: L1 format
+        run: npx --no -- prettier --check src tests
+      - name: L2 lint
+        run: npx --no -- eslint src
+      - name: L3 build
+        run: npm run build
+      - name: L4 test
+        run: npx --no -- ng test
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/')
+    concurrency:
+      group: deploy-${{ github.event.repository.name }}-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/${{ github.event.repository.name }}:latest
+            ${{ secrets.DOCKER_USERNAME }}/${{ github.event.repository.name }}:${{ github.ref_name }}
+
+      - name: Pull image and restart container on VPS
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            # 自举: 首次部署无 /home/deploy/<repo>/ 时自动建 + 每次都重拉 deploy 脚本
+            # （无条件 curl 重拉——脚本修复进 master 即生效，curl -z 未变时 304 不耗带宽；
+            #  旧版 `if [ ! -f ]` 只在文件不存在时下载 → CI deploy 永远用旧逻辑的坑在册）
+            set -e
+            REPO="${{ github.event.repository.name }}"
+            DEPLOY_DIR="/home/deploy/$REPO"
+            mkdir -p "$DEPLOY_DIR"
+            cd "$DEPLOY_DIR"
+            curl -fsSL "https://raw.githubusercontent.com/zcqiand/${REPO}/refs/heads/master/deploy/${REPO}.sh" -o "$REPO.sh"
+            chmod +x "$REPO.sh"
+            sh "$REPO.sh" "${{ secrets.DOCKER_USERNAME }}" "${{ secrets.DOCKER_PASSWORD }}" "${{ github.ref_name }}"

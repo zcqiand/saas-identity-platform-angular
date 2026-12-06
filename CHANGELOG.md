@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+### prod 部署链新建批（2026-12-06 人裁：angular X15 进 deploy 链）
+
+- chore(deploy 链五件套)：Dockerfile（node:24-alpine builder `ng build` →
+  nginx:alpine 静态容器 :80，无 gen:shared 前置——orval 生成物已提交 build
+  自包含；无 VITE_* 烘焙——prod 后端地址=backend-config.ts prod 域名表常量，
+  默认 nextjs）+ nginx.conf（SPA try_files fallback + 静态资源 immutable +
+  index.html no-cache）+ `.github/workflows/ci.yml`（test job=L1-L4 对齐
+  stack.json，L4 真链路 vue 同款基座：ephemeral PG saas_p2_test + nextjs
+  sibling :5101 + migrate/seed shared scripts；deploy job=tag 触发，
+  needs:test，双镜像 latest+tag）+ `deploy/saas-identity-platform-angular.sh`
+  （host 5112 / saas-angular.xiangru.uk，cert 归一化 sed 先于 domain 通配
+  ——2026-09-03 事故纪律；vhost 模板每次 master 重拉）+
+  `deploy/nginx-vps.conf.example` + `deploy/setup-vps.sh`（sudoers nginx
+  白名单 + deploy 用户自举）。GitHub Secrets 5 件首配（DOCKER×2/VPS×3，
+  值与家族仓同源，printf '%s' 灌值纪律，DOCKER_PASSWORD 自 VPS docker
+  config auths 解码）。前置件：nextjs 0f230b9 CORS 白名单补
+  saas-angular origin（append_if_missing 初值 + origin 级 reconcile 两处）。
+
 ### 表格操作列对齐批（2026-12-06 人工反馈两连 + 居中裁定）
 
 - fix(操作列对齐·居中裁定)：紧接右对齐修复后人工再裁「表头操作中间对齐」——
