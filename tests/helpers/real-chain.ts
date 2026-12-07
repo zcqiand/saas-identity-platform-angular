@@ -148,3 +148,42 @@ export const SEED = {
     menuIds: string[];
   }>,
 };
+
+// ==== CI 冷机 dev server 冷编译 404 指纹（2026-12-06 首航红根修，vue 0ff5ddf
+// 同款根修正典；本地 dev server 常温全绿故不暴露）====
+//
+// CI 单跑机上的 nextjs dev（npm run dev）按需惰性编译路由：全 run 首个命中
+// 某路由的用例吃冷编译偶发 404 → 组件错误态/错误 toast → 真 60s 超时打满
+// （首航实录 run 47643958021：login 真 POST 404 → session 不落盘 → waitFor
+// 60s 打满；switch 404 → currentTenantId 停 0001）。react/vue 仓同款指纹在册。
+
+/** dev server 端点冷编译偶发 404——只对 404 重试×3（间隔 500ms）；其余立即
+ * 抛/放行（真断言红不掩盖）。vue 0ff5ddf with404Retry 正典形状。 */
+export async function with404Retry<T>(fn: () => Promise<T>): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      lastErr = e;
+      const status = (e as { status?: number }).status;
+      if (status !== 404) throw e;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+  throw lastErr;
+}
+
+/** 真链路端点预热：node fetch 直连 :5101（jsdom 同源基址），把 dev server 的
+ * 路由编译热——组件首发 XHR 不再吃冷编译 404。非 404 即视为已热（401/400/200
+ * 都算编译完成；登录预热必须用真凭证——错误凭证会踩 lockout 429 雪崩）。 */
+export async function warmApiRoute(path: string, init?: RequestInit): Promise<void> {
+  await with404Retry(async () => {
+    const res = await fetch(`http://localhost:5101${path}`, init);
+    if (res.status === 404) {
+      const err = new Error(`cold-compile 404: ${path}`) as Error & { status: number };
+      err.status = 404;
+      throw err;
+    }
+  });
+}

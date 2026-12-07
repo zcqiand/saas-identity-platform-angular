@@ -10,7 +10,12 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 import { TenantSwitcher } from "./tenant-switcher";
 import { realChainProviders } from "../../../tests/helpers/ng-test";
-import { installRealChain, SEED } from "../../../tests/helpers/real-chain";
+import {
+  installRealChain,
+  SEED,
+  testToken,
+  warmApiRoute,
+} from "../../../tests/helpers/real-chain";
 
 let fixture: ComponentFixture<TenantSwitcher>;
 
@@ -23,9 +28,19 @@ function renderSwitcher(): void {
   fixture.detectChanges();
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   installRealChain();
+  // CI 冷机预热（2026-12-06 首航红根修，vue 0ff5ddf 同族）：列表 + switch
+  // 路由冷编译首发 404 → 组件死错误态 → currentTenantId 停 0001（run
+  // 47643958021 实录）。真 Bearer（switch 不落业务表，幂等）。
+  await warmApiRoute("/api/v1/me/tenants", {
+    headers: { Authorization: `Bearer ${testToken()}` },
+  });
+  await warmApiRoute(`/api/v1/me/tenants/${SEED.tenants[1].id}/switch`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${testToken()}` },
+  });
 });
 
 afterEach(() => {

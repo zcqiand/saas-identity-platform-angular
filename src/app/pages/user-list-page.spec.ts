@@ -18,7 +18,12 @@ import {
   settle,
   typeInto,
 } from "../../../tests/helpers/ng-test";
-import { installRealChain, SEED, testToken } from "../../../tests/helpers/real-chain";
+import {
+  installRealChain,
+  SEED,
+  testToken,
+  warmApiRoute,
+} from "../../../tests/helpers/real-chain";
 
 const TENANT_ID = SEED.tenants[0].id;
 const API = "http://localhost:5101/api/v1";
@@ -167,9 +172,15 @@ async function searchCandidate(
   );
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   installRealChain();
+  // CI 冷机预热（2026-12-06 首航红根修，vue 0ff5ddf 同族）：成员列表路由冷
+  // 编译首发 404 → 页面错误 toast 游离到 teardown 后 → NG0205 unhandled
+  // （run 47643958021 实录）。真 Bearer GET 编译热。
+  await warmApiRoute(`/tenants/${TENANT_ID}/members?pageSize=200`, {
+    headers: { Authorization: `Bearer ${testToken()}` },
+  });
 });
 
 afterEach(async () => {

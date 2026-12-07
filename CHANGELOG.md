@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+### 首航 CI 红根修批（2026-12-07：cold-compile 404 + NG0205 双根因，run 47643958021 实录）
+
+- fix(tests): CI 冷机 dev server 冷编译 404 根修（vue 0ff5ddf 同族正典 angular 形）——
+  首航 CI（run 47643958021）本地常温全绿、CI 连红：dev server 懒编译，首个命中
+  路由的请求吃冷编译 404 → 组件错误 toast → session 永不落盘 → waitFor 打满
+  60s。tests/helpers/real-chain.ts 增 `with404Retry`（404 退避 500ms ×3）+
+  `warmApiRoute`（真请求把路由编译热，404 视为冷编译信号重试）；login-page.spec
+  （真凭证 POST /auth/login 预热，**禁错误凭证**——lockout 429 雪崩）、
+  tenant-switcher.spec（GET /me/tenants + POST switch，真 Bearer 幂等）、
+  user-list-page.spec（GET members）三处 beforeEach/mount 前预热。
+- fix(ui): ToastService NG0205 防护——页面 fire-and-forget 回调（confirm
+  subscribe 等）在宿主 injector 销毁后 resolve（测试 teardown / 迟到错误响应），
+  MatSnackBar._createOverlay 对销毁 injector 抛 NG0205 → vitest 计 unhandled
+  error，全绿也 EXIT=1（首航 run 47643958021 与本地复现在案）。open() try/catch
+  静默放弃（toast 无处可挂即弃）。本地复现 13/13→修复后 32/32 EXIT=0。
+
 ### prod 部署链新建批（2026-12-06 人裁：angular X15 进 deploy 链）
 
 - chore(deploy 链五件套)：Dockerfile（node:24-alpine builder `ng build` →

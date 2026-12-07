@@ -30,6 +30,7 @@ import {
   installRealChain,
   SEED,
   SESSION_STORAGE_KEY,
+  warmApiRoute,
 } from "../../../tests/helpers/real-chain";
 import {
   TestHostComponent,
@@ -44,6 +45,22 @@ const RP_REDIRECT_URI = "https://lab-react.xiangru.uk/login";
 
 /** 家族 dev 约定口令（shared/scripts/seed-db.mjs：sys_user.password = plain:dev123456）。 */
 const SEED_DEV_PASSWORD = "dev123456";
+
+/** CI 冷机登录路由预热（2026-12-06 首航红根修，vue 0ff5ddf 同族）：dev server
+ * 冷编译首发 404 → 组件错误 toast → session 永不落盘 → waitFor 60s 打满
+ * （run 47643958021 实录；本地常温全绿故不暴露）。真凭证 200 把
+ * POST /api/v1/auth/login 编译热；错误凭证会踩 lockout 429 雪崩，禁用。 */
+function warmLoginRoute(): Promise<void> {
+  return warmApiRoute("/api/v1/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: SEED.users[0].username,
+      password: SEED_DEV_PASSWORD,
+      clientId: "saas-console",
+    }),
+  });
+}
 
 /** outlet 里激活的 LoginPage 实例（fixture 根是路由宿主，页面经 By.directive 取）。 */
 function loginPage(): LoginPageComponent {
@@ -177,6 +194,7 @@ describe("M01.F04.I03 账号密码登录", () => {
     const loc = interceptLocationHref();
     try {
       await renderLogin();
+      await warmLoginRoute();
       await fillAndSubmit();
       // zoneless：轮询内驱动 CD，否则 stub 渲染不进 DOM（2026-10-31 实测指纹）
       await waitFor(
@@ -209,6 +227,7 @@ describe("M01.F04.I03 OAuth code 回跳", () => {
       );
       // mount 解析出 code+redirect_uri 即回跳，不 gate 登录态——第一次赋值 = mount 回跳
       await waitFor(() => expect(loc.count()).toBeGreaterThanOrEqual(1));
+      await warmLoginRoute();
       await fillAndSubmit();
       // 登录成功后 onSubmit 的 setTimeout(0) 二次回跳，URL 相同（react 同款双回跳）
       await waitFor(() => expect(loc.count()).toBeGreaterThanOrEqual(2), {
