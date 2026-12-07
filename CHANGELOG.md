@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### 后端切换器七栈扩容批（2026-12-07 人裁批：镜像 lab-react 3f3c9fe 同批裁定）
+
+- feat(api): `BACKENDS` 三→七栈（+rails :5106 / +fastapi :5107 / +laravel :5110 /
+  +go :5111），prod 域名表 `saas-<stack>.xiangru.uk`；`SELECTABLE_BACKENDS` 同步七栈。
+  **本仓首落七栈注册表**（saas 家族先例；saas-react/vue 现三栈，落后 mirror debt 挂账）。
+  入列判据=CT TARGETS 全契约管理后端 + prod 域名探活（2026-12-07 实测五后端 401）；
+  不入列挂账：ktor（X09 槽契约缺面）、django（未进 deploy 链）。
+- test(api): `backend-config.spec.ts` 5 例 TDD（红证据 `_work/red-evidence-backend-config.txt`
+  →绿 5 passed）：注册表恰七栈有序 / dev 端口 SSOT 表 / prod 域名表 / SELECTABLE 七栈 /
+  resolveSelectedBackendUrl dev 回落。全门 L0-L5 exit 0。
+- 前置件（CORS）随四后端仓（rails/springboot/fastapi/go）deploy 脚本 saas-angular origin
+  同批落盘，随下次各仓 tag deploy 生效。
+- 兄弟仓同步清单：saas-react / saas-vue（三栈→七栈 mirror，另批）；lab-angular
+  （lab-react 3f3c9fe 正典移植，另批）。
+
 ### CI 真 login 500 根修批（2026-12-07：JWT_TTL_SECONDS 缺失，run 47719665218 实录）
 
 - fix(ci): test job env 补 **`JWT_TTL_SECONDS: "3600"`**（react ci.yml 同款正典，

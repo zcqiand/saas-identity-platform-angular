@@ -5,6 +5,12 @@
 
 import { isDevMode } from "@angular/core";
 
+// 七栈注册表（2026-12-07 人裁批，镜像 lab-react 3f3c9fe 同批裁定；saas 家族
+// 先例=本仓首落）。入列判据=CT TARGETS 全契约管理后端 + prod 域名探活
+// （/api/v1/admin/tenants 无凭据 401 + CORS 回显，2026-12-07 实测七 saas
+// 域名全过；laravel ACAO=* 在 Bearer 无凭据模式合法）。不入列挂账：ktor
+// （X09 槽契约缺面）、django（未进 deploy 链）。dev 端口 SSOT：
+// multi-repo-family.md §6（5100 段 = saas）；prod 域名 SSOT：家族档案 saas.md。
 export const BACKENDS = [
   {
     key: "nextjs",
@@ -20,6 +26,26 @@ export const BACKENDS = [
     key: "springboot",
     baseUrl: "http://localhost:5105",
     prodBaseUrl: "https://saas-springboot.xiangru.uk",
+  },
+  {
+    key: "rails",
+    baseUrl: "http://localhost:5106",
+    prodBaseUrl: "https://saas-rails.xiangru.uk",
+  },
+  {
+    key: "fastapi",
+    baseUrl: "http://localhost:5107",
+    prodBaseUrl: "https://saas-fastapi.xiangru.uk",
+  },
+  {
+    key: "laravel",
+    baseUrl: "http://localhost:5110",
+    prodBaseUrl: "https://saas-laravel.xiangru.uk",
+  },
+  {
+    key: "go",
+    baseUrl: "http://localhost:5111",
+    prodBaseUrl: "https://saas-go.xiangru.uk",
   },
 ] as const;
 
