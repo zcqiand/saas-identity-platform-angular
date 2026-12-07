@@ -4,6 +4,25 @@
 
 ## [Unreleased]
 
+### CI 真 login 500 根修批（2026-12-07：JWT_TTL_SECONDS 缺失，run 47719665218 实录）
+
+- fix(ci): test job env 补 **`JWT_TTL_SECONDS: "3600"`**（react ci.yml 同款正典，
+  注释引 ADR-0019 commit 6c79c46）——首航修批（5b9c9db）后 CI 二连红同三例
+  （login 真 POST→session 不落盘 / OAuth 二次回跳缺第 2 次 / tenant-switcher
+  停 0001），服务端面种子/验签/同源探针全过。根因=CI nextjs sibling 无
+  `.env.local`、job env 缺 TTL 键：`src/lib/jwt.ts readTtlSeconds` ADR-0019
+  起 fail-fast throw → signToken 抛 → `/api/v1/auth/login` 返 500（本地 CI
+  条件复现：摘 .env.local 只给 4 env 起服，服务端日志 `POST /api/v1/auth/login
+  500 Error: JWT_TTL_SECONDS env is required` 现行；补键复跑两 spec 全绿）。
+  本批 5b9c9db 的 warm 预热对 spy-only 用例无害但**不治本**——冷编译 404
+  与本根因此前两案混淆（vue 0ff5ddf 指纹先入为主），真链路服务端 500 是
+  另一根。**vue 不受累**：vue 登录用例全 service 层 mock（断言 mutation
+  调用），不踩服务端签发路径，缺键幸免；react ci.yml 已有同键（react 真链路
+  当年撞过同墙，注释在案）。
+- **排查方法注记**（挂 gate-ops 总账）：CI-only 真链路红的排查正路=本地复刻
+  CI 条件（摘 sibling `.env.local`、job env 只给 ci.yml 同款键、起服看服务端
+  日志），DOM 断言面只看得到「回调没跑」，服务端日志才见 500 直因。
+
 ### 首航 CI 红根修批（2026-12-07：cold-compile 404 + NG0205 双根因，run 47643958021 实录）
 
 - fix(tests): CI 冷机 dev server 冷编译 404 根修（vue 0ff5ddf 同族正典 angular 形）——
