@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 计数卡第三批（2026-12-08 人裁：镜像 react 4e4b2ee 同批裁定）
+
+- refactor(ui): admin-users「用户列表 (N)」/ menu-tree「菜单树 (N 项)」卡片级复述计数
+  退役——页头 h1 已承载单标题（AppListPage 第四处同款先例）。
+- 兄弟仓同步清单：saas-vue（同批回放随推）。
+
 ### 后端切换器七栈扩容批（2026-12-07 人裁批：镜像 lab-react 3f3c9fe 同批裁定）
 
 - feat(api): `BACKENDS` 三→七栈（+rails :5106 / +fastapi :5107 / +laravel :5110 /
