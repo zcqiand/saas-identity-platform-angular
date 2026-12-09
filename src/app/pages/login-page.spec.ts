@@ -280,9 +280,9 @@ describe("登录页后端切换器", () => {
     return btn as HTMLElement;
   }
 
-  it("渲染 BackendBadge，未选择时显示 env 默认", async () => {
+  it("渲染 BackendBadge，未选择时显示真默认 nextjs（1.C-4，「env 默认」档退役）", async () => {
     await renderLogin();
-    expect(badgeTrigger().textContent).toContain("(env 默认)");
+    expect(badgeTrigger().textContent).toContain("nextjs");
   });
 
   it("选 springboot -> localStorage 持久化 + 触发按钮显示 springboot", async () => {
@@ -302,22 +302,37 @@ describe("登录页后端切换器", () => {
     expect(badgeTrigger().textContent).toContain("springboot");
   });
 
-  it("切回 env 默认 -> localStorage 清除", async () => {
-    localStorage.setItem("saas.api.backend", "springboot");
+  it("菜单无「env 默认」项；无效覆盖归一 nextjs（1.C-4）", async () => {
+    localStorage.setItem("saas.api.backend", "legacy-nginx");
     await renderLogin();
-    expect(badgeTrigger().textContent).toContain("springboot");
+    expect(badgeTrigger().textContent).toContain("nextjs");
     badgeTrigger().click();
     await settle(fixture);
     await waitFor(() => {
       expect(document.querySelector(".mat-mdc-menu-panel")).toBeTruthy();
     });
-    const item = [...document.querySelectorAll(".mat-mdc-menu-item")].find((n) =>
-      n.textContent?.includes("env 默认"),
+    const items = [...document.querySelectorAll(".mat-mdc-menu-item")];
+    expect(items.some((n) => n.textContent?.includes("env 默认"))).toBe(false);
+    expect(items.length).toBe(7);
+  });
+
+  it("挂载面：AppShell 内页无切换器，登录页有（1.C-4 只放登录界面）", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const shellHtml = readFileSync(
+      resolve(process.cwd(), "src/app/app-shell/app-shell.html"),
+      "utf8",
     );
-    expect(item).toBeTruthy();
-    (item as HTMLElement).click();
-    await settle(fixture);
-    expect(localStorage.getItem("saas.api.backend")).toBeNull();
-    expect(badgeTrigger().textContent).toContain("(env 默认)");
+    expect(shellHtml).not.toContain("app-backend-badge");
+    const shellTs = readFileSync(
+      resolve(process.cwd(), "src/app/app-shell/app-shell.ts"),
+      "utf8",
+    );
+    expect(shellTs).not.toContain("BackendBadge");
+    const loginHtml = readFileSync(
+      resolve(process.cwd(), "src/app/pages/login-page.html"),
+      "utf8",
+    );
+    expect(loginHtml).toContain("app-backend-badge");
   });
 });

@@ -71,10 +71,17 @@ export function resolveSelectedBackendUrl(key: string): string {
 
 const BACKEND_LS_KEY = "saas.api.backend";
 
-/** 当前选中的后端 key（"" = 未选择，走默认）。SSR 环境返回 ""。 */
+/** 真默认后端（2026-12-09 人裁 1.C-4）：「env 默认」档退役——浏览器未选择/
+ *  残留无效 key 一律归一 DEFAULT；正典=saas-react e5637c8 同款镜像。 */
+export const DEFAULT_BACKEND_KEY = "nextjs";
+
+/** 当前选中的后端 key。1.C-4：浏览器未选择/无效 key（跨构建遗留）归一
+ *  DEFAULT_BACKEND_KEY（本应用为纯 SPA，恒有 window；"" 分支为 SSR 语义保留）。 */
 export function getSelectedBackend(): string {
   try {
-    return globalThis.localStorage?.getItem(BACKEND_LS_KEY) ?? "";
+    const raw = globalThis.localStorage?.getItem(BACKEND_LS_KEY) ?? "";
+    if (raw && BACKENDS.some((b) => b.key === raw)) return raw;
+    return typeof globalThis.window !== "undefined" ? DEFAULT_BACKEND_KEY : "";
   } catch {
     return "";
   }
@@ -90,12 +97,11 @@ export function setSelectedBackend(key: string): void {
 }
 
 export function getApiBaseUrl(): string {
-  // 运行时切换优先；未选择（或选中项在当前构建不可见，如 prod 残留旧 key）时走默认。
+  // 运行时切换优先；1.C-4 后 getSelectedBackend 恒归一注册表内 key（浏览器档），
+  // find 命中；末行保留为 SSR/防御回落。
   const selected = getSelectedBackend();
-  if (selected) {
-    const hit = SELECTABLE_BACKENDS.find((b) => b.key === selected);
-    if (hit) return resolveBaseUrl(hit);
-  }
+  const hit = SELECTABLE_BACKENDS.find((b) => b.key === selected);
+  if (hit) return resolveBaseUrl(hit);
   return "http://localhost:5101";
 }
 

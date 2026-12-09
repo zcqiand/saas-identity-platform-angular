@@ -4,6 +4,26 @@
 
 ## [Unreleased]
 
+### 1.C-4 切换器登录页收口批（2026-12-09 人裁：正典 saasp acb0443 / saas-react e5637c8 同款镜像）
+
+- feat(backend-switcher): **真默认 nextjs 归一 + 「env 默认」项退役 + 只放登录界面 +
+  下拉加宽**——①`backend-config.ts` 增 `DEFAULT_BACKEND_KEY="nextjs"` 导出，
+  `getSelectedBackend` 浏览器未选择/无效 key（跨构建遗留）归一 DEFAULT（SSR ""
+  语义保留），`getApiBaseUrl` 相应化简；②`backend-badge.ts` 菜单删「(env 默认)」项
+  （注册表七栈候选即全部），触发器 label 兜底 `(env 默认)`→`nextjs`，mat-menu 加
+  `panelClass="backend-menu-panel"` + 全局 `styles.css` `min-width: 20rem`（w-80 同值，
+  overlay 容器组件样式不可达故走全局）；③挂载面：`app-shell.html/ts` 内页 sidebar-footer
+  挂载撤除（import+imports+template 三删），登录页 `variant="plain"` 挂载本就在
+  （2026-09-12 起），自本批起成为唯一挂载面；④`login-page.ts` 不可达文案
+  `getSelectedBackend() || apiMode·env 默认` 去 env 档。
+- tests：`backend-config.spec.ts` 新 describe「1.C-4 真默认 nextjs 归一」3 例（DEFAULT 值/
+  无覆盖归一/无效覆盖 legacy-nginx 归一）；`login-page.spec.ts` 两例翻面（未选显示
+  nextjs；「菜单无 env 默认项+无效覆盖归一+七项」替换原「切回 env 默认」例）+ 挂载面
+  fs 断言例（AppShell 无·登录页有）。红证：gate L4 缺导出失败 2026-12-09（angular 栈
+  不在 phase_paths 映射无锁，红证记档不入 phase.json）。
+- 本仓无 ARCHITECTURE.md（历史上从未有），重制指令不适用，随 1.C-4 记档。
+- 兄弟仓同步清单：lab-angular 同款（Angular 双仓形状一致；lab 侧登录页补挂=新挂载面）。
+
 ### 计数卡第三批（2026-12-08 人裁：镜像 react 4e4b2ee 同批裁定）
 
 - refactor(ui): admin-users「用户列表 (N)」/ menu-tree「菜单树 (N 项)」卡片级复述计数

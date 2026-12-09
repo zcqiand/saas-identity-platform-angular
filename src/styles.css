@@ -21,3 +21,9 @@ body {
     "Microsoft YaHei",
     sans-serif;
 }
+
+/* 1.C-4（2026-12-09 人裁）：后端切换器下拉加宽（w-80=20rem 同值）。
+   mat-menu 面板渲染在 overlay 容器，组件样式不可达，走全局 panelClass。 */
+.backend-menu-panel {
+  min-width: 20rem;
+}

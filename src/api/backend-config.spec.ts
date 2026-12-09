@@ -2,10 +2,12 @@
 // 入列判据=CT TARGETS 全契约管理后端 + prod 域名探活（/api/v1/admin/tenants
 // 无凭据 401 + CORS 回显，2026-12-07 实测七 saas 域名全过；laravel ACAO=* 在
 // Bearer 无凭据模式合法）。pure functions，无 TestBed 依赖。
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   BACKENDS,
   SELECTABLE_BACKENDS,
+  DEFAULT_BACKEND_KEY,
+  getSelectedBackend,
   resolveSelectedBackendUrl,
 } from "./backend-config";
 
@@ -54,5 +56,25 @@ describe("backend-config 七栈注册表（2026-12-07 扩容）", () => {
     expect(resolveSelectedBackendUrl("go")).toBe("http://localhost:5111");
     expect(resolveSelectedBackendUrl("laravel")).toBe("http://localhost:5110");
     expect(resolveSelectedBackendUrl("fastapi")).toBe("http://localhost:5107");
+  });
+});
+
+// 1.C-4（2026-12-09 人裁）：真默认 nextjs——浏览器无覆盖/无效覆盖归一 DEFAULT
+//（「env 默认」档退役）；正典=saas-react e5637c8 同款镜像。
+describe("1.C-4 真默认 nextjs 归一", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
+  it("DEFAULT_BACKEND_KEY = nextjs（真默认，1.C-4）", () => {
+    expect(DEFAULT_BACKEND_KEY).toBe("nextjs");
+  });
+
+  it("浏览器无覆盖 → 归一 nextjs（getSelectedBackend 不再返回空串）", () => {
+    expect(getSelectedBackend()).toBe("nextjs");
+  });
+
+  it("浏览器无效覆盖（跨构建遗留）→ 归一 nextjs", () => {
+    localStorage.setItem("saas.api.backend", "legacy-nginx");
+    expect(getSelectedBackend()).toBe("nextjs");
   });
 });

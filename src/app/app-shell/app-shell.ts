@@ -9,7 +9,6 @@ import { SelectionStoreService } from "../../state/selection-store.service";
 import { TenantStoreService } from "../../state/tenant-store.service";
 import { buildNavItems, PATH_SEGMENT_LABELS, type NavItem } from "../nav-items";
 import { AppSwitcher } from "./app-switcher";
-import { BackendBadge } from "./backend-badge";
 import { TenantSwitcher } from "./tenant-switcher";
 import { UserMenu } from "./user-menu";
 
@@ -31,7 +30,6 @@ interface Crumb {
     TenantSwitcher,
     AppSwitcher,
     UserMenu,
-    BackendBadge,
   ],
   templateUrl: "./app-shell.html",
   styleUrl: "./app-shell.css",
