@@ -1,6 +1,6 @@
 # SaaS 多租戶多應用身份平臺 Angular
 
-[简体中文](README.md) | 繁體中文 | [English](README.en.md) | [日本語](README.ja.md)
+[English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文 | [日本語](README.ja.md)
 
 SaaS 多租戶多應用身份平臺 Angular（`saas-identity-platform-angular`）——一句話系統定位（待補）。
 
