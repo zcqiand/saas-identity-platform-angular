@@ -33,6 +33,7 @@ import {
   LOGIN_CLIENT_ID,
 } from "../../api/backend-config";
 import { toApiError } from "../../api/api-error";
+import { buildSsoReturnUrl } from "../../lib/sso-return-url";
 import { TenantStoreService } from "../../state/tenant-store.service";
 import { BackendBadge } from "../app-shell/backend-badge";
 import { ToastService } from "../ui/toast.service";
@@ -210,10 +211,11 @@ export class LoginPageComponent {
 
   private redirectWithCode(redirectUri: string, code: string, state: string): void {
     try {
-      const target = new URL(redirectUri);
-      target.searchParams.set("code", code);
-      if (state) target.searchParams.set("state", state);
-      window.location.href = target.toString();
+      // 2026-12-13 人裁：回跳统一走 buildSsoReturnUrl——切换器选择以 ?backend=
+      // 随跳传给 RP（lab 侧接收端在 state 校验通过后落地）。正典镜像 saas-nextjs。
+      // 本仓四处回跳构造（hydrate/authorizeAndRedirect/onSubmit 两条）天然收口
+      // 在本方法，委派 helper 即全覆盖。
+      window.location.href = buildSsoReturnUrl(redirectUri, code, state);
     } catch (err) {
       console.error("[SSO/login] oauth redirect build failed:", err);
     }

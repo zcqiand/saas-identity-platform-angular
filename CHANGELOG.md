@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### 1.C-5 OAuth 回跳 backend 参数发送端批（2026-12-13 人裁：正典 saasp buildSsoReturnUrl）
+
+- 登录页全部 OAuth 回跳构造收口 `src/lib/sso-return-url.ts`
+  `buildSsoReturnUrl(redirectUri, code, state)`——本仓四处回跳构造
+  （hydrate / authorizeAndRedirect / onSubmit 两条）天然收口在
+  `redirectWithCode` 单点，委派 helper 即全覆盖；切换器选择随回跳以
+  `?backend=<key>` 传给 RP（lab 侧接收端在 state 校验通过后落地自家选择）。
+- TDD：`src/lib/sso-return-url.spec.ts` 3 例（helper 单测）+
+  `src/app/pages/login-page-backend-return.spec.ts` 2 例（hydrate 路径零网络
+  接线钉，href Proxy + TestBed provider 桩五 inject；红证 L4 TS2307 在册）。
+  本仓不在 phase_paths 映射（写 spec 不入红，2026-12-06 挂账人裁缺口），红证
+  由 L4 exit 1 直接在案、未走 phase.py。
+- 兄弟仓同步清单：saas-react / saas-vue（发送端同形已随波）；lab-react /
+  lab-vue / lab-angular（接收端落地回放）。正典=saasp。
+
 ### 1.C-4 切换器登录页收口批（2026-12-09 人裁：正典 saasp acb0443 / saas-react e5637c8 同款镜像）
 
 - feat(backend-switcher): **真默认 nextjs 归一 + 「env 默认」项退役 + 只放登录界面 +
@@ -54,7 +69,7 @@
   `.env.local`、job env 缺 TTL 键：`src/lib/jwt.ts readTtlSeconds` ADR-0019
   起 fail-fast throw → signToken 抛 → `/api/v1/auth/login` 返 500（本地 CI
   条件复现：摘 .env.local 只给 4 env 起服，服务端日志 `POST /api/v1/auth/login
-  500 Error: JWT_TTL_SECONDS env is required` 现行；补键复跑两 spec 全绿）。
+500 Error: JWT_TTL_SECONDS env is required` 现行；补键复跑两 spec 全绿）。
   本批 5b9c9db 的 warm 预热对 spy-only 用例无害但**不治本**——冷编译 404
   与本根因此前两案混淆（vue 0ff5ddf 指纹先入为主），真链路服务端 500 是
   另一根。**vue 不受累**：vue 登录用例全 service 层 mock（断言 mutation
@@ -114,7 +129,7 @@
   `.{xx}-col-actions { text-align: right; }` 与内容对位。vue/react/nextjs
   同位查证全部已 text-right（含 w-0），无需镜像。
 - fix(user-list 行分隔线断线)：`.ul-actions` td 用 `display: flex;
-  justify-content: flex-end`——flex 令 cell 失 table-cell 盒模型不随行高
+justify-content: flex-end`——flex 令 cell 失 table-cell 盒模型不随行高
   伸展，行分隔线在操作列错位成断线（人工截图箭头实锤；tenant-list-page.ts
   同指纹在册正典注释）。根修=flex 三件套撤除改 `text-align: right` +
   `button + button margin-left`（tenant-list 同款正典形状）。
@@ -145,7 +160,7 @@
   （首轮 L4 一红为已知 global-setup TRUNCATE 竞态 flake，连跑两轮绿定性；
   Prettier L1 一轮 --write 修后绿）。angular 栈不在 phase_paths 映射不入红。
 - 同步清单：vue / react / nextjs 三面同款（tenant-list 双标题 + app-list 第四处
-  + 顶栏邮箱徽标）本批内接续镜像；nextjs 若无 whoami 徽标则以实物为准豁免。
+  - 顶栏邮箱徽标）本批内接续镜像；nextjs 若无 whoami 徽标则以实物为准豁免。
 
 ### 卡片级复述标题退役批（2026-12-06 人裁，页面单标题收口第二批）
 
@@ -249,6 +264,7 @@
 - 备注：admin-users spec 双 waitUserRows() 调用随手并一次。
 
 ### Added
+
 - REQ-2026-038 镜像批 angular 回放（正源 nextjs 05dae4e，适配参照 react 425c06d；react 批挂账「vue/angular 同款回放另批」的落地批）：
   - T1（f8169c3）添加成员改搜索选人直建（复用 user-list-page 搜索选人弹层，去掉密码/状态字段）；成员两态徽章默认文案「启用」（smallint 0/1/2 未知值兜底启用）。
   - T2（9989439 + 3c465d5）平台用户管理页 `/admin/users`（M01.F05.I01 只读 + 搜索选人挂租户）+ 侧边栏「用户管理」分组；tree_change mirror 免批两段提案 --apply（令牌 b44e70c877cf13e0 / 6b78b152a39ae8e4，均焚）。
@@ -259,11 +275,11 @@
 - 全量测试 19 文件 119/119 全绿（真链 jsdom 直连 nextjs :5101）；gate L0-L5 exit 0；trace.json 重生成（119 tests/0 fns/0 inert）。
 
 ### 人裁遗留（镜像 as-is，未修）
+
 - 面包屑 admin 裸段（nextjs 同款形态，回放不裁）。
 - 添加成员按钮 data-fn 挂 M01.F04.I03 错锚（react 同款，归位另批）。
 - role-menu-grant grantQ/save 的 `{ clientId: "" }` 空参形状（nextjs/react 同款）。
 - 额外挂账（终审批新录）：user-list fixture 用户的 sys_user 残留——跨轮由 globalSetup TRUNCATE 自愈，轮内对 /admin/users 可见；候选=家族级 PG sweep（CT 仓 cleanup-user-rows.ts 同族，正则须扩 detail-/edit-/rm-/susp- 前缀）或 shared 加清扫脚本（shared 变更走人批）。
-
 
 ### 兄弟仓同步清单
 

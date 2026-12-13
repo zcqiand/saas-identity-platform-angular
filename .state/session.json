@@ -1,9 +1,13 @@
 {
   "schema": 1,
   "project": "saas-identity-platform-angular",
-  "current_task": "role-menu-grant dirty 守卫回放批收官（2026-12-06，e12da36 已推）",
-  "last_session_at": "2026-12-06",
+  "current_task": "1.C-5 发送端镜像收官（2026-12-13 人裁：OAuth 回跳带 backend 参数）",
+  "last_session_at": "2026-12-13",
   "done": [
+    "1.C-5 发送端镜像（2026-12-13 人裁，正典 saasp src/lib/sso-return-url.ts）：src/lib/sso-return-url.ts 新建（buildSsoReturnUrl 首点收口，切换器选择以 ?backend= 随 OAuth 回跳传 RP）；login-page.ts 四条回跳路径收口进 redirectWithCode 单点；红证=TS2307（sso-return-url 不存在）在 gate 输出在案；sso-return-url.spec.ts 3 例 + login-page-backend-return.spec.ts 2 例（TestBed 值桩五 inject + href Proxy 拦截，get trap 绑回 target 避开新 jsdom Location 品牌校验）；全量门 L0-L5 exit 0（2026-12-13）",
+    "流程注记：angular 栈不在 phase_paths 映射（phase.py --to green 拒绝）——红先纪律照走未用 --force；映射补录挂账仍在 open_questions",
+    "前批（2026-12-06 dirty 守卫 e12da36）已推远端"
+  ],
     "e12da36：role-menu-grant-page.ts 覆盖式 effect 加 dirty signal 守卫（用户勾选/清空后 grant 数据重到达不冲掉编辑；react c8d9ed7 / nextjs 88dc3f4 / vue 363bbe6 同款家族形）",
     "红先：role-menu-grant-page.spec.ts 新钉面用例「清空后 grant 数据重到达不冲掉用户清空」——TestBed.inject(QueryClient).invalidateQueries() 驱动真链路 refetch 确定性重到达 + isFetching 归零锚，旧 effect 计数冲回 N（L4 红证 2026-12-06T10:52，311 行断言实录）；修复后全量门 L0-L5 exit 0",
     "流程注记：angular 栈不在 suite phase_paths 映射（fail-safe 放行）——写 spec 未自动入红、红证未落 red.json、--to green 拒绝；红先纪律照走（watch fail for expected reason），映射补录挂账待人裁",
@@ -23,7 +27,7 @@
     "杀 vitest/ng 残留进程前先看命令行，别杀 live nextjs :5101",
     "GA 翻转前先 grep 实证本仓接线（I08 教训）"
   ],
-  "last_gate_passed_at": "2026-12-06（dirty 守卫批 L0-L5 全绿 exit 0）",
+  "last_gate_passed_at": "2026-12-13（1.C-5 发送端镜像批 L0-L5 全绿 exit 0）",
   "active_branch": "master",
   "ahead_of_origin": "0"
 }
