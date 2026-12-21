@@ -10,6 +10,7 @@
           <mat-label>用户名</mat-label>
           <input
             matInput
+            id="username"
             name="username"
             [ngModel]="username()"
             (ngModelChange)="username.set($event)"
@@ -23,6 +24,7 @@
           <mat-label>密码</mat-label>
           <input
             matInput
+            id="password"
             name="password"
             type="password"
             [ngModel]="password()"

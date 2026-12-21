@@ -132,6 +132,15 @@ describe("M01.F04.I03 账号密码登录", () => {
     expect(btn).toHaveAttribute("data-fn", "M01.F04.I03");
   });
 
+  // 2026-12-21 截图审核批① 首航实锤：主套件三栈（nextjs/react/vue）登录锚 =
+  // #username/#password（tests/helpers.ts loginViaUi），angular 是四端 parity/tour
+  // 新进者，输入框须暴露同款 id。
+  it("登录输入框暴露 id=username/password（对齐主套件 loginViaUi 锚）", async () => {
+    await renderLogin();
+    expect(document.querySelector<HTMLInputElement>("input#username")).toBeTruthy();
+    expect(document.querySelector<HTMLInputElement>("input#password")).toBeTruthy();
+  });
+
   it("展示演示账号密码（2026-11-03 改版：直接展示，引流文案下线）", async () => {
     await renderLogin();
     expect(document.body.textContent).toMatch(/演示账号/);
