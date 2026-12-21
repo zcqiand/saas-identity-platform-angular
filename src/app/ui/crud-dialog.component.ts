@@ -143,6 +143,11 @@ export interface CrudDialogData {
           }
         </div>
       </mat-dialog-content>
+      @if (validationError()) {
+        <p class="cr-validation-error" data-testid="crud-validation-error">
+          {{ validationError() }}
+        </p>
+      }
       <mat-dialog-actions align="end">
         <button mat-button mat-dialog-close data-testid="crud-cancel">
           {{ data.cancelText ?? "取消" }}
@@ -178,6 +183,12 @@ export interface CrudDialogData {
       .cr-req {
         color: #dc2626;
       }
+      .cr-validation-error {
+        margin: 0 0 0.5rem;
+        color: #dc2626;
+        font-size: 0.875rem;
+        text-align: right;
+      }
       .cr-hint {
         font-weight: 400;
         color: var(--app-muted, #64748b);
@@ -193,6 +204,13 @@ export class CrudDialogComponent {
 
   private readonly _values = signal<Record<string, FieldValue>>(this.init());
   readonly values = this._values.asReadonly();
+
+  // 必填守卫（2026-12-21 截图审核 tour 实机发现）：Angular FormsModule 默认
+  // novalidate，[required] 只挂属性不拦提交，旧 submit() 无条件 close——
+  // nextjs/react/vue 三端原生约束校验均拦，此为端间真分歧。守卫=空必填
+  // 不关弹窗、显错误提示。
+  private readonly _validationError = signal<string | null>(null);
+  readonly validationError = this._validationError.asReadonly();
 
   private init(): Record<string, FieldValue> {
     const out: Record<string, FieldValue> = {};
@@ -211,7 +229,21 @@ export class CrudDialogComponent {
   }
 
   submit(): void {
+    const missing = this.data.fields.filter(
+      (f) => (f.required ?? false) && this.isEmpty(this._values()[f.name]),
+    );
+    if (missing.length > 0) {
+      this._validationError.set(
+        `请填写必填项：${missing.map((f) => f.label).join("、")}`,
+      );
+      return;
+    }
+    this._validationError.set(null);
     this.ref.close(this._values());
+  }
+
+  private isEmpty(v: FieldValue): boolean {
+    return v === "" || v === undefined || v === null;
   }
 }
 

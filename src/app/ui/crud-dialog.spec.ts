@@ -80,6 +80,14 @@ describe("CrudDialog required 校验", () => {
 
     firstInput.value = "admin";
     firstInput.dispatchEvent(new Event("input"));
+    // 2026-12-21 必填守卫落地后修正：本用例旧形状只补 roleCode 一个必填即期待
+    // close——与第一条「提交被拦」语义自相矛盾，实为断言旧 bug 行为（jsdom 假绿
+    // 掩盖）。守卫语义=全部必填补齐才放行，故 roleName 须同补。
+    const secondInput = document.querySelector<HTMLInputElement>(
+      '[data-testid="crud-field-roleName"]',
+    )!;
+    secondInput.value = "管理员";
+    secondInput.dispatchEvent(new Event("input"));
     fixture.detectChanges();
     submitBtn().click();
 
@@ -94,5 +102,57 @@ describe("CrudDialog required 校验", () => {
       (closed as unknown as string).slice("closed:".length),
     ) as Record<string, unknown>;
     expect(values["roleCode"]).toBe("admin");
+  });
+
+  it("空必填直接 submit()：不关闭、不上抛、显错误提示；补值后放行", async () => {
+    // 真实提交路径回归：tour 实机（Playwright）实证空必填点提交弹窗直接关闭——
+    // 上一条用例的 click 断言是 jsdom 假绿盲区（无效表单的 submit 派发行为与真
+    // 浏览器不同），故此条直接驱动 submit()，与真机行为同源。
+    const ref = openWith([
+      { name: "roleCode", label: "代码", required: true },
+      { name: "roleName", label: "名称", required: true },
+    ]);
+    await waitDialog();
+
+    let closed: string | null = null;
+    ref.afterClosed().subscribe((v) => {
+      closed = `closed:${JSON.stringify(v)}`;
+    });
+
+    const comp = ref.componentInstance;
+    comp.submit();
+    fixture.detectChanges();
+
+    expect(closed, "空必填 submit() 不得关闭弹窗").toBeNull();
+    expect(
+      document.querySelector('[data-testid="crud-validation-error"]'),
+      "应显示必填错误提示",
+    ).toBeTruthy();
+
+    const firstInput = document.querySelector<HTMLInputElement>(
+      '[data-testid="crud-field-roleCode"]',
+    )!;
+    firstInput.value = "admin";
+    firstInput.dispatchEvent(new Event("input"));
+    const secondInput = document.querySelector<HTMLInputElement>(
+      '[data-testid="crud-field-roleName"]',
+    )!;
+    secondInput.value = "管理员";
+    secondInput.dispatchEvent(new Event("input"));
+    fixture.detectChanges();
+
+    comp.submit();
+    await waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(closed).not.toBeNull();
+      },
+      { timeout: 10_000 },
+    );
+    const values = JSON.parse(
+      (closed as unknown as string).slice("closed:".length),
+    ) as Record<string, unknown>;
+    expect(values["roleCode"]).toBe("admin");
+    expect(values["roleName"]).toBe("管理员");
   });
 });

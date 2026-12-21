@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+### 截图审核批①：crud-dialog 空必填守卫（2026-12-21）
+
+- **端间真分歧修复（截图审核 tour 实机发现）**：空必填点保存弹窗直接关闭——
+  nextjs/react/vue 三端均拦（弹窗停留+校验错），仅 angular 放行。根因：
+  FormsModule 给 form 加 `novalidate`，`[required]` 只挂属性不拦提交，
+  `submit()` 无条件 `ref.close()`。修复=`submit()` 增必填守卫（缺失项
+  汇总为「请填写必填项：…」提示、不关弹窗），模板补
+  `[data-testid="crud-validation-error"]` 错误提示位（右对齐红字）。
+- 旧用例修正（jsdom 假绿揭穿）：「空 required 字段：提交被拦」旧形状 click
+  断言在 jsdom 不派发真浏览器约束校验，且第二条只补一个必填即期待 close——
+  自相矛盾，实为断言旧 bug 行为；修正为补齐全部必填再放行。新增用例
+  「空必填直接 submit()」直接驱动组件方法与真机行为同源。TDD：gate L4
+  真红取证（唯一红=新测试，158 绿）→ 实现 → 2/2 绿。
+- 兄弟仓同步清单：无（lab-angular 弹窗为 per-feature 手写守卫形状
+  `receipts-list.ts submit()` saveError+return 不 close，无同族缺陷）。
+
 ### 1.C-5 OAuth 回跳 backend 参数发送端批（2026-12-13 人裁：正典 saasp buildSsoReturnUrl）
 
 - 登录页全部 OAuth 回跳构造收口 `src/lib/sso-return-url.ts`
