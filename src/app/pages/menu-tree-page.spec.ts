@@ -102,32 +102,33 @@ describe("菜单树", () => {
     expect(document.querySelector('[data-testid="app-selector-trigger"]')).toBeTruthy();
   });
 
-  it("切到 erp 后渲染 7 项菜单", async () => {
-    selectApp("erp");
+  // 2026-12-28 人裁 erp/crm 剔除：种子仅剩 lab-management（28 项菜单）与
+  // saas-console（0 项）两应用——切应用用例改锚 saas-console 空态。
+  it("切到 saas-console（无菜单应用）渲染暂无菜单空态", async () => {
+    selectApp("saas-console");
     await renderTree();
-    const rows = await waitMenuRowsExact(menusByAppCode("erp").length);
-    expect(leafTextHits(/企业资源计划系统/)).toBeGreaterThanOrEqual(1);
-    const rowText = rows.map((r) => r.textContent).join("|");
-    expect(rowText).toMatch(/采购管理/);
-    expect(rowText).toMatch(/系统设置/);
-  });
-
-  it("切到 crm 后渲染 7 项菜单", async () => {
-    selectApp("crm");
-    await renderTree();
-    const rows = await waitMenuRowsExact(menusByAppCode("crm").length);
-    expect(leafTextHits(/客户关系管理系统/)).toBeGreaterThanOrEqual(1);
-    const rowText = rows.map((r) => r.textContent).join("|");
-    expect(rowText).toMatch(/客户管理/);
-    expect(rowText).toMatch(/销售线索/);
-    expect(rowText).toMatch(/商机管理/);
-    expect(rowText).toMatch(/销售报表/);
+    await waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(document.body.textContent).toContain("暂无菜单");
+        expect(document.querySelectorAll('[data-testid="menu-row"]').length).toBe(0);
+      },
+      { timeout: 30_000 },
+    );
+    expect(leafTextHits(/SaaS 控制台/)).toBeGreaterThanOrEqual(1);
   });
 
   it("reload 后从 localStorage 还原选中应用", async () => {
-    selectApp("crm");
+    selectApp("saas-console");
     await renderTree();
-    await waitMenuRowsExact(menusByAppCode("crm").length);
+    await waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(document.body.textContent).toContain("暂无菜单");
+        expect(document.querySelectorAll('[data-testid="menu-row"]').length).toBe(0);
+      },
+      { timeout: 30_000 },
+    );
   });
 
   it("菜单行挂删除锚按钮（每个菜单 1 个）", async () => {

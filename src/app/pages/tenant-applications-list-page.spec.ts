@@ -57,10 +57,11 @@ beforeEach(() => {
   installRealChain();
 });
 
-// 写路径隔离：测试订阅的 erp 行无论断言成败都真 DELETE（幂等：不存在时 404 吞掉）
+// 写路径隔离：测试订阅的 saas-console 行无论断言成败都真 DELETE（幂等：不存在
+// 时 404 吞掉；2026-12-28 人裁 erp/crm 剔除后唯一可订阅目标）
 afterEach(async () => {
   try {
-    await fetch(`${SUBSCRIBE_PATH}/erp`, {
+    await fetch(`${SUBSCRIBE_PATH}/saas-console`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${testToken()}` },
     });
@@ -103,14 +104,14 @@ describe("M00.F05 租户应用", () => {
     const clientInput = document.querySelector<HTMLInputElement>(
       '[data-testid="crud-field-clientId"]',
     )!;
-    typeInto(clientInput, "erp");
+    typeInto(clientInput, "saas-console");
     (document.querySelector('[data-testid="crud-submit"]') as HTMLButtonElement).click();
-    // 真 POST 落库 + refetch：erp 订阅行出现（appName 解析自 adminClients）
+    // 真 POST 落库 + refetch：saas-console 订阅行出现（appName 解析自 adminClients）
     await waitFor(
       () => {
         fixture.detectChanges();
         const rows = [...document.querySelectorAll('[data-testid="tenant-app-row"]')];
-        expect(rows.some((r) => r.textContent?.includes("企业资源计划系统"))).toBe(true);
+        expect(rows.some((r) => r.textContent?.includes("SaaS 控制台"))).toBe(true);
       },
       { timeout: 20_000 },
     );

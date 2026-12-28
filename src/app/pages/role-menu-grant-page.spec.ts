@@ -201,24 +201,31 @@ describe("角色菜单授权页", () => {
     expect(parentIdx).toBeLessThan(childIdx);
   }, 40_000);
 
-  // 镜像 nextjs 批 20：头部应用切换器选中项即数据源——切到 erp 后行即 erp 菜单
-  it("跟随头部应用切换器：选中 ERP 时显示 ERP 菜单", async () => {
+  // 镜像 nextjs 批 20：头部应用切换器选中项即数据源——2026-12-28 人裁 erp/crm
+  // 剔除后切应用用例改锚 saas-console（种子无菜单）空态。
+  it("跟随头部应用切换器：选中 saas-console 时渲染空态且不含 lab 菜单行", async () => {
     await renderGrant();
     TestBed.inject(SelectionStoreService).setSelectedApp({
-      id: "erp",
-      name: "企业资源计划系统",
+      id: "saas-console",
+      name: "SaaS 控制台",
     });
-    const rows = await waitGrantRows(menusByAppCode("erp").length);
-    expect(rows).toHaveLength(menusByAppCode("erp").length);
-    // erp 菜单不得混入 lab-management 的行（种子 lab 独有菜单抽锚）
-    const labOnly = menusByAppCode(APP_CODE).find(
-      (m) => !menusByAppCode("erp").some((e) => e.id === m.id),
-    )!;
-    expect(document.body.textContent).not.toContain(labOnly.title);
+    await waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(document.body.textContent).toContain("暂无菜单");
+        expect(document.querySelectorAll('[data-testid="menu-grant-row"]').length).toBe(
+          0,
+        );
+      },
+      { timeout: 30_000 },
+    );
+    // lab-management 菜单不得混入（种子 lab 首行抽锚）
+    const labFirst = menusByAppCode(APP_CODE)[0]!;
+    expect(document.body.textContent).not.toContain(labFirst.title);
   }, 40_000);
 
-  // 已授权勾选保持：checkbox 状态反映真授权集。种子 acme admin 授权 = lab 全部、
-  // erp 0 项——「勾选+不勾」同屏在 lab 页面天然不存在，故本用例对 TEST- 角色
+  // 已授权勾选保持：checkbox 状态反映真授权集。种子 acme admin 授权 = lab 全部
+  // 28 项——「勾选+不勾」同屏在 lab 页面天然不存在，故本用例对 TEST- 角色
   // 第二次 PUT 只授 1 项（仍只写 TEST- 行），再断言勾选/不勾各一。
   it("已授权菜单 checkbox 勾选，未授权菜单不勾", async () => {
     const labMenus = menusByAppCode(APP_CODE);
@@ -339,25 +346,26 @@ describe("角色菜单授权页", () => {
   }, 40_000);
 
   it("勾选未授权菜单后保存：真 PUT 落库（读回验证，TEST- 行承载）", async () => {
-    // 目标：erp 下一个不在预灌授权集里的菜单——切换器选中 erp 后行即 erp 菜单
+    // 2026-12-28 人裁 erp/crm 剔除后「预灌授权外的 erp 菜单」不复存在——改 lab
+    // 页面部分授权：TEST- 角色重灌 seedGrant 去掉一个 lab 菜单，勾回该项即
+    // 未授权菜单勾选→保存路径（默认应用 lab-management，无需切应用）。
     const grant = seedGrant();
-    const target = menusByAppCode("erp").find((m) => !grant.includes(m.id));
-    expect(target).toBeTruthy();
+    const labMenus = menusByAppCode(APP_CODE);
+    const target = labMenus.find((m) => grant.includes(m.id))!;
+    const partial = grant.filter((id) => id !== target.id);
+    expect(partial.length).toBe(grant.length - 1);
+    await putGrant(testRoleId, partial);
     await renderGrant();
-    TestBed.inject(SelectionStoreService).setSelectedApp({
-      id: "erp",
-      name: "企业资源计划系统",
-    });
-    const rows = await waitGrantRows(menusByAppCode("erp").length);
+    const rows = await waitGrantRows(labMenus.length);
     const save = fnButton("M00.F04.I03")!;
     await waitFor(
       () => {
         fixture.detectChanges();
-        expect(save.textContent?.trim()).toBe(`保存 (${grant.length})`);
+        expect(save.textContent?.trim()).toBe(`保存 (${partial.length})`);
       },
       { timeout: 10_000 },
     );
-    const row = rows.find((r) => r.getAttribute("data-menu-id") === target!.id)!;
+    const row = rows.find((r) => r.getAttribute("data-menu-id") === target.id)!;
     expect(row).toBeTruthy();
     const checkbox = row!.querySelector<HTMLInputElement>('input[type="checkbox"]');
     expect(checkbox).toBeTruthy();
@@ -365,7 +373,7 @@ describe("角色菜单授权页", () => {
     await waitFor(
       () => {
         fixture.detectChanges();
-        expect(save.textContent?.trim()).toBe(`保存 (${grant.length + 1})`);
+        expect(save.textContent?.trim()).toBe(`保存 (${partial.length + 1})`);
       },
       { timeout: 10_000 },
     );
@@ -377,8 +385,8 @@ describe("角色菜单授权页", () => {
         const res = await api(grantPath);
         expect(res.ok).toBeTruthy();
         const body = (await res.json()) as { menuIds: string[] };
-        expect(body.menuIds).toContain(target!.id);
-        expect(body.menuIds.length).toBe(grant.length + 1);
+        expect(body.menuIds).toContain(target.id);
+        expect(body.menuIds.length).toBe(partial.length + 1);
       },
       { timeout: 45_000 },
     );
