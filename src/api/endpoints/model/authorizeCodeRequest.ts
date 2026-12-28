@@ -14,6 +14,7 @@ export interface AuthorizeCodeRequest {
    */
   redirectUri: string;
   responseType: AuthorizeCodeRequestResponseType;
-  scope?: string;
+  /** @minLength 1 */
+  scope: string;
   state: string;
 }

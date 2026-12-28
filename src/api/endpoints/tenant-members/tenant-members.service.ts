@@ -32,9 +32,7 @@ import type {
   CreateSysUserRequest,
   SetTenantMemberRolesRequest,
   TenantMemberUserView,
-  TenantMemberView,
   TenantMembersChangeTenantUserStatusBody,
-  TenantMembersInviteTenantUserBody,
   TenantMembersListTenantUsers200,
   TenantMembersListTenantUsersParams,
   UpdateSysUserRequest
@@ -97,20 +95,6 @@ export class TenantMembersService {
     return this.http.post<TData>(
       `/api/v1/tenants/${tenantId}/members`,
       createSysUserRequest,options
-    );
-  }
- tenantMembersInviteTenantUser<TData = TenantMemberView>(tenantId: string,
-    tenantMembersInviteTenantUserBody: TenantMembersInviteTenantUserBody, options?: HttpClientOptions & { observe?: 'body' }): Observable<TData>;
- tenantMembersInviteTenantUser<TData = TenantMemberView>(tenantId: string,
-    tenantMembersInviteTenantUserBody: TenantMembersInviteTenantUserBody, options?: HttpClientOptions & { observe: 'events' }): Observable<HttpEvent<TData>>;
- tenantMembersInviteTenantUser<TData = TenantMemberView>(tenantId: string,
-    tenantMembersInviteTenantUserBody: TenantMembersInviteTenantUserBody, options?: HttpClientOptions & { observe: 'response' }): Observable<AngularHttpResponse<TData>>;
-  tenantMembersInviteTenantUser<TData = TenantMemberView>(
-    tenantId: string,
-    tenantMembersInviteTenantUserBody: TenantMembersInviteTenantUserBody, options?: HttpClientOptions & { observe?: any }): Observable<any> {
-    return this.http.post<TData>(
-      `/api/v1/tenants/${tenantId}/members/invitations`,
-      tenantMembersInviteTenantUserBody,options
     );
   }
  tenantMembersGetTenantUser<TData = TenantMemberUserView>(tenantId: string,
@@ -197,7 +181,6 @@ export class TenantMembersService {
 
 export type TenantMembersListTenantUsersClientResult = NonNullable<TenantMembersListTenantUsers200>
 export type TenantMembersCreateTenantUserClientResult = NonNullable<TenantMemberUserView>
-export type TenantMembersInviteTenantUserClientResult = NonNullable<TenantMemberView>
 export type TenantMembersGetTenantUserClientResult = NonNullable<TenantMemberUserView>
 export type TenantMembersUpdateTenantUserClientResult = NonNullable<TenantMemberUserView>
 export type TenantMembersDeleteTenantUserClientResult = NonNullable<void>
