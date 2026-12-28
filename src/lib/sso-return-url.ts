@@ -9,6 +9,7 @@
 // backend 取调用时切换器实时值（getSelectedBackend()）：本应用纯 SPA 恒有值
 // （真默认 nextjs 归一）；"" 分支为 SSR 语义保留（见 backend-config.ts）。
 import { getSelectedBackend } from "../api/backend-config";
+import { DEFAULT_LOCALE, getLocale } from "../i18n";
 
 export function buildSsoReturnUrl(
   redirectUri: string,
@@ -20,5 +21,7 @@ export function buildSsoReturnUrl(
   if (state) target.searchParams.set("state", state);
   const backend = getSelectedBackend();
   if (backend) target.searchParams.set("backend", backend);
+  const locale = getLocale();
+  if (locale !== DEFAULT_LOCALE) target.searchParams.set("locale", locale);
   return target.toString();
 }

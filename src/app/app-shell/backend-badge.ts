@@ -15,6 +15,7 @@ import {
   resolveSelectedBackendUrl,
   setSelectedBackend,
 } from "../../api/backend-config";
+import { t } from "../../i18n";
 
 @Component({
   selector: "app-backend-badge",
@@ -33,7 +34,7 @@ import {
         <mat-icon class="icon small">unfold_more</mat-icon>
       </button>
       <mat-menu #menu="matMenu" panelClass="backend-menu-panel">
-        <div class="menu-label">切换后端</div>
+        <div class="menu-label">{{ t("backend.switch") }}</div>
         @for (b of backends; track b.key) {
           <button mat-menu-item (click)="pick(b.key)">
             <span class="col">
@@ -91,6 +92,7 @@ export class BackendBadge {
   readonly current = () =>
     SELECTABLE_BACKENDS.find((b) => b.key === getSelectedBackend());
   protected readonly resolveSelectedBackendUrl = resolveSelectedBackendUrl;
+  readonly t = t;
 
   pick(key: string): void {
     setSelectedBackend(key);

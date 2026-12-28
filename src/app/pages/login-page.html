@@ -1,13 +1,15 @@
 <div class="lp-wrap">
   <mat-card class="lp-card">
-    <mat-card-header>
-      <mat-card-title>SaaS 多租户多应用身份平台</mat-card-title>
-      <mat-card-subtitle>使用账号密码登录管理控制台</mat-card-subtitle>
+    <mat-card-header class="lp-head">
+      <div class="lp-head-main">
+        <mat-card-title>{{ t("login.title") }}</mat-card-title>
+        <mat-card-subtitle>{{ t("login.description.default") }}</mat-card-subtitle>
+      </div>
     </mat-card-header>
     <mat-card-content>
       <form class="lp-form" (submit)="$event.preventDefault(); onSubmit()">
         <mat-form-field appearance="outline">
-          <mat-label>用户名</mat-label>
+          <mat-label>{{ t("login.username") }}</mat-label>
           <input
             matInput
             id="username"
@@ -21,7 +23,7 @@
           />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>密码</mat-label>
+          <mat-label>{{ t("login.password") }}</mat-label>
           <input
             matInput
             id="password"
@@ -29,7 +31,7 @@
             type="password"
             [ngModel]="password()"
             (ngModelChange)="password.set($event)"
-            placeholder="请输入密码"
+            [placeholder]="t('login.passwordPlaceholder')"
             required
             autocomplete="current-password"
             data-testid="login-password"
@@ -43,24 +45,29 @@
           data-fn="M01.F04.I03"
           data-testid="login-submit"
         >
-          {{ submitting() ? "登录中…" : "登录" }}
+          {{ submitting() ? t("login.submitting") : t("login.submit") }}
         </button>
       </form>
+
+      <!-- 2026-12-27 人裁：登录页选语言（六语，默认 zh-CN）移到登录按钮下方 -->
+      <div class="lp-lang-row">
+        <app-language-switcher />
+      </div>
 
       <div class="lp-footer">
         <!-- 演示账号（2026-11-03 人裁改版：直接展示，引流文案下线） -->
         <div class="lp-demo">
-          <p>🔐 演示账号</p>
+          <p>{{ t("login.demoTitle") }}</p>
           <ul>
-            <li>账号 <code>alice</code></li>
-            <li>密码 <code>dev123456</code></li>
+            <li>{{ t("login.demoAccount") }} <code>alice</code></li>
+            <li>{{ t("login.demoPassword") }} <code>dev123456</code></li>
           </ul>
         </div>
 
         <!-- 2026-09-12：BackendBadge 切换器（dev 诊断，选择持久化 localStorage，
              下一个请求即生效，含登录 POST 本身） -->
         <div>
-          <p class="lp-mode-label">后端模式（切换后下一个请求即生效）</p>
+          <p class="lp-mode-label">{{ t("login.backendModeHint") }}</p>
           <app-backend-badge variant="plain" />
         </div>
       </div>

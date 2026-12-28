@@ -34,8 +34,10 @@ import {
 } from "../../api/backend-config";
 import { toApiError } from "../../api/api-error";
 import { buildSsoReturnUrl } from "../../lib/sso-return-url";
+import { initLocale, isLocale, setLocale, t } from "../../i18n";
 import { TenantStoreService } from "../../state/tenant-store.service";
 import { BackendBadge } from "../app-shell/backend-badge";
+import { LanguageSwitcher } from "../app-shell/language-switcher";
 import { ToastService } from "../ui/toast.service";
 
 interface OauthReturn {
@@ -54,6 +56,7 @@ interface OauthReturn {
     MatInputModule,
     MatButtonModule,
     BackendBadge,
+    LanguageSwitcher,
   ],
   templateUrl: "./login-page.html",
   styles: [
@@ -73,6 +76,24 @@ interface OauthReturn {
       .lp-card {
         width: 100%;
         max-width: 420px;
+      }
+      .lp-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .lp-head-main {
+        flex: 1 1 12rem;
+        min-width: 0;
+      }
+      .lp-head mat-card-title,
+      .lp-head mat-card-subtitle {
+        overflow-wrap: anywhere;
+      }
+      .lp-lang-row {
+        margin-top: 1rem;
       }
       .lp-card mat-card-title {
         font-size: 1.05rem;
@@ -138,6 +159,7 @@ export class LoginPageComponent {
   readonly username = signal("");
   readonly password = signal("");
   readonly submitting = signal(false);
+  readonly t = t;
 
   // B 方案：clientId 取 ?client_id= ?? LOGIN_CLIENT_ID（saas-console 自身应用）。
   // 禁 fallback 到 demo 字面量（ADR-0019）——常量即本应用自标识，非猜值。
@@ -165,6 +187,10 @@ export class LoginPageComponent {
   }
 
   constructor() {
+    // 2026-12-26 多语言镜像波：先恢复持久化语言，再吃 SSO 回跳随行的 ?locale=。
+    initLocale();
+    const fromUrl = new URLSearchParams(window.location.search).get("locale");
+    if (isLocale(fromUrl)) setLocale(fromUrl);
     // RFC 6749 §4.1.2：授权码回跳不依赖 onSubmit——资源所有者已登录
     // （saas session 已在）时无需再认证，解析出 code+redirect_uri 即刻回跳。
     // 否则已登录用户落在登录页没表单可提交，code 永远回不到 RP。
@@ -234,7 +260,7 @@ export class LoginPageComponent {
       );
       const { accessToken, refreshToken } = res;
       if (!accessToken || !refreshToken) {
-        this.toast.error("登录响应缺少 token，请联系管理员");
+        this.toast.error(t("login.error.missingToken"));
         return;
       }
       this.store.login({
@@ -270,12 +296,15 @@ export class LoginPageComponent {
       // M01.F04.I02 - 423 = 失败 5 次锁定（后端 15min 自动解锁）
       const msg =
         apiErr.status === 423
-          ? "账号已被锁定，请 15 分钟后再试"
+          ? t("login.error.locked")
           : apiErr.status === 401
-            ? "用户名或密码错误"
+            ? t("login.error.invalidCredentials")
             : apiErr.status === 0
               ? // 显示实际请求目标（选择器可切）；1.C-4 后未选择恒归一真默认 nextjs
-                `后端不可达（${getSelectedBackend() || this.apiMode}）：${apiErr.message}`
+                t("login.error.backendUnreachable", {
+                  target: getSelectedBackend() || this.apiMode,
+                  message: apiErr.message,
+                })
               : apiErr.message;
       this.toast.error(msg);
     } finally {

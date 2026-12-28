@@ -1,32 +1,33 @@
 {
   "schema": 1,
   "project": "saas-identity-platform-angular",
-  "current_task": "1.C-5 发送端镜像收官（2026-12-13 人裁：OAuth 回跳带 backend 参数）",
-  "last_session_at": "2026-12-13",
+  "current_task": "六语登录镜像波（2026-12-26）：按用户需求在 saas+lab 案例仓增加英/日/简/繁/德/西六语，登录页选语言、持久化、SSO locale 随行，且保持界面不变形",
+  "last_session_at": "2026-12-26",
   "done": [
-    "1.C-5 发送端镜像（2026-12-13 人裁，正典 saasp src/lib/sso-return-url.ts）：src/lib/sso-return-url.ts 新建（buildSsoReturnUrl 首点收口，切换器选择以 ?backend= 随 OAuth 回跳传 RP）；login-page.ts 四条回跳路径收口进 redirectWithCode 单点；红证=TS2307（sso-return-url 不存在）在 gate 输出在案；sso-return-url.spec.ts 3 例 + login-page-backend-return.spec.ts 2 例（TestBed 值桩五 inject + href Proxy 拦截，get trap 绑回 target 避开新 jsdom Location 品牌校验）；全量门 L0-L5 exit 0（2026-12-13）",
-    "流程注记：angular 栈不在 phase_paths 映射（phase.py --to green 拒绝）——红先纪律照走未用 --force；映射补录挂账仍在 open_questions",
-    "前批（2026-12-06 dirty 守卫 e12da36）已推远端",
-    "e12da36：role-menu-grant-page.ts 覆盖式 effect 加 dirty signal 守卫（用户勾选/清空后 grant 数据重到达不冲掉编辑；react c8d9ed7 / nextjs 88dc3f4 / vue 363bbe6 同款家族形）",
-    "红先：role-menu-grant-page.spec.ts 新钉面用例「清空后 grant 数据重到达不冲掉用户清空」——TestBed.inject(QueryClient).invalidateQueries() 驱动真链路 refetch 确定性重到达 + isFetching 归零锚，旧 effect 计数冲回 N（L4 红证 2026-12-06T10:52，311 行断言实录）；修复后全量门 L0-L5 exit 0",
-    "流程注记：angular 栈不在 suite phase_paths 映射（fail-safe 放行）——写 spec 未自动入红、红证未落 red.json、--to green 拒绝；红先纪律照走（watch fail for expected reason），映射补录挂账待人裁",
-    "前批（2026-12-05 REQ-2026-038 T1-T5 全量镜像回放）已收官并推远端"
+    "零依赖 i18n 内核 src/i18n/{messages,index}.ts（signal 驱动；zh-CN 默认 + zh-TW/en/ja/de/es；saas.locale localStorage + saas_locale cookie 回退 + <html lang>；zh-CN 键集类型基 + 占位符替换与回退）+ app.config.ts provideAppInitializer(initLocale)",
+    "LoginPage 文案全量 t() 化 + src/app/app-shell/language-switcher.ts 挂登录页；BackendBadge 菜单标签本地化；标题/说明/状态 overflow-wrap:anywhere + word-break:break-word、切换器 min-w-0+ellipsis 防长德语/西语撑破布局",
+    "SSO locale 接线：登录页读 ?locale= 合法即落地；buildSsoReturnUrl 仅非默认语言追加 ?locale=<code>（默认 zh-CN URL 形状不变，backend 参数保留）",
+    "TDD：src/i18n/i18n.spec.ts 7 例 + src/app/pages/login-i18n.spec.ts 5 例 + src/lib/sso-return-url.spec.ts locale 随行 1 例；full gate L0-L5 exit 0（2026-12-26）",
+    "CHANGELOG [Unreleased] 增记六语登录镜像波 + 兄弟仓同步清单（saas-nextjs 试点；saas-react/vue、lab-react/vue/angular 本轮同批回归）"
   ],
   "next": [
-    "人裁遗留三件：面包屑 admin 裸段 / 添加成员 data-fn M01.F04.I03 错锚 / role-menu-grant {clientId:\"\"} 空参形状（三仓同款，归位另批）",
-    "NG8102 app-switcher a.clientName ?? \"?\" 编译警告（non-fatal）清理候选",
-    "M04.F04.I08 用户菜单渲染接线（angular 与 react 实差，Phase 1+ 可补）"
+    "剩余仓（移动栈等）同需求另批；提交/推送待人裁",
+    "跨仓共享 i18n SSOT 升格 shared 需人批（禁消费仓单方面修改 shared 契约）",
+    "Phase 2 参考数据 code→label 翻译（方案 A 后置；Phase 1 不改 DB/种子/契约，CT 无需同步）"
   ],
   "open_questions": [
-    "angular 栈映射补录进 STACK_PHASE_PATHS 待人裁（spec 在 src/ 内，tests/ 前缀不成立，形状需裁）"
+    "angular 栈映射补录进 STACK_PHASE_PATHS 待人裁（spec 在 src/ 内，tests/ 前缀不成立，形状需裁）",
+    "六仓 i18n 内核为同构复制（各仓零依赖），是否升格为 shared 生成物需人裁"
   ],
   "dont": [
     "trace-test.mjs 必须 DATABASE_URL+TRACE_MAP=1 双 env，缺 TRACE_MAP 是静默不 emit、缺 DATABASE_URL 是 fail-fast 红头",
     "SelectionStoreService 是 root 单例构造时一次 hydrate——测试里归位必须放在 configureTestingModule 之后 createComponent 之前（inject 早了报 NG0205/已实例化错）",
     "杀 vitest/ng 残留进程前先看命令行，别杀 live nextjs :5101",
-    "GA 翻转前先 grep 实证本仓接线（I08 教训）"
+    "GA 翻转前先 grep 实证本仓接线（I08 教训）",
+    "i18n 默认语言不追加 ?locale=，保持既有 URL 形状；?locale= 非法值忽略不 throw",
+    "Phase 1 只译 UI chrome，禁把测试/演示数据或后端契约字面量硬翻"
   ],
-  "last_gate_passed_at": "2026-12-13（1.C-5 发送端镜像批 L0-L5 全绿 exit 0）",
+  "last_gate_passed_at": "2026-12-26（六语登录镜像波 L0-L5 全绿 exit 0）",
   "active_branch": "master",
   "ahead_of_origin": "0"
 }
