@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- chore(tree): **M00.F02.I06/I07 树行翻废弃（2026-12-08 人裁① invitations 链全家族退役的树面收口，2026-12-28 批 C 挂账清偿）**——人批 tree-change 提案（废弃类人裁，令牌单笔 Edit 翻行），生成物 orval regen 已随本批早前收口（零 invitations 残留）。门 L5 exit 0（68 条引用完整）。兄弟仓同步清单：miniprogram/react/flutter 本批同翻；go/rails/laravel/vue/swift/springboot/fastapi/contract-test 提案已挂待人批后同批翻行。
 - chore(codegen): **orval regen——invitations op 退役随批（2026-12-08 人裁① invitations 链全家族退役的生成物收口，2026-12-28 批 C）**——`npx orval` regen `src/api/endpoints/`（clean 全目录）：invitations 端点 + `tenantMember`/`tenantMemberView`/`tenantMembersInviteTenantUserBody` 三模型消失；shared 契约推进随批进（AuthorizeCodeRequest 字段序等）。本仓零手写调用面（endpoints/ 全 orval-owned，页面层经 service 方法面），regen 即净，零页面改动。兄弟仓同步：saas-android（手写拆除+regen）、saas-miniprogram（手写拆除+regen）同批收官。
 
 - fix(login): **登录页语言切换器移到登录按钮下方（2026-12-27 用户令「切换语言要放到登录按钮下面」）**——`login-page.html` 把 `<app-language-switcher>` 从 `mat-card-header` 移出，放到 `</form>` 之后、`.lp-footer` 之前（`.lp-lang-row` 包裹，`margin-top: 1rem`）；CSS 删除原 `.lp-lang` 固定 9.5rem 列宽规则（切换器本体 `.wrap { width:100% }` 与登录按钮同宽），布局不变形。登录 i18n 测试零改动。兄弟仓同步清单：saas-nextjs/react/vue/flutter/swift、lab-swift 同批回放。
